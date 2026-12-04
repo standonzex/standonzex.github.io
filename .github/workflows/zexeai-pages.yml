@@ -1,0 +1,37 @@
+name: Publish zexeAI to GitHub Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [site-bundle.*, .github/workflows/zexeai-pages.yml]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Verify and unpack the public build
+        run: |
+          cat site-bundle.part-* > zexeai-pages.tar.gz
+          sha256sum -c site-bundle.sha256
+          mkdir site
+          tar -xzf zexeai-pages.tar.gz -C site
+          for route in index.html about/index.html projects/{santai,again,pulp}/index.html; do
+            test -s "site/$route"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+          retention-days: 1
+      - id: deployment
+        uses: actions/deploy-pages@v4
