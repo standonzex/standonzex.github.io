@@ -48,6 +48,226 @@ function useSquareSantaiVideo(source) {
     .replace(render, () => render.replace(';return ', `;${squareFrame}return `))
 }
 
+const milestones = [
+  {
+    "date": "2026-12-03",
+    "kind": "listing",
+    "title": [
+      "santAI на LaunchSquare",
+      "santAI on LaunchSquare"
+    ],
+    "summary": [
+      "На платформе вышла карточка santAI в раунде Launch and Win.",
+      "The santAI listing went live in the Launch and Win round."
+    ],
+    "links": [
+      {
+        "url": "https://launchsquare.co/product/santai/launch/01a23523-3f24-7251-971b-a1ffc5c9b2a9",
+        "label": [
+          "Открыть LaunchSquare",
+          "Open LaunchSquare"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "kind": "press",
+    "title": [
+      "santAI на vc.ru и PULP на DTF",
+      "santAI on vc.ru and PULP on DTF"
+    ],
+    "summary": [
+      "В «Трибуне» вышел рассказ о Тайном Санте, а в разделе «Инди» на DTF — о демо PULP.",
+      "Posts about the Secret Santa app and the PULP demo went live on vc.ru and DTF."
+    ],
+    "links": [
+      {
+        "url": "https://vc.ru/tribuna/3294722-santai-mini-prilozhenie-dlya-taynogo-santy-v-telegram",
+        "label": [
+          "santAI на vc.ru",
+          "santAI on vc.ru"
+        ]
+      },
+      {
+        "url": "https://dtf.ru/indie/5451952-pulp-igra-v-telegram-dlya-sozdaniya-figurok-iz-novostey",
+        "label": [
+          "PULP на DTF",
+          "PULP on DTF"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "kind": "listing",
+    "title": [
+      "Девять карточек в каталогах",
+      "Nine directory listings"
+    ],
+    "summary": [
+      "К этой дате santAI, agAIn и PULP уже появились в TechTools, TeleSeeker и TelegramDir.",
+      "By this date, santAI, agAIn and PULP were listed on TechTools, TeleSeeker and TelegramDir."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/zexeAI/76",
+        "label": [
+          "Пост со ссылками на каталоги",
+          "See the listings in Telegram"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "kind": "submission",
+    "title": [
+      "Code & Create Award и Players Beacon",
+      "Code & Create Award and Players Beacon"
+    ],
+    "summary": [
+      "Объявили о подаче santAI, agAIn и PULP на Code & Create Award и заявке PULP на показ Players Beacon.",
+      "Announced the three Code & Create Award entries and the PULP submission to Players Beacon."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/zexeAI/76",
+        "label": [
+          "Пост о заявках",
+          "Read the submission update"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02",
+    "kind": "submission",
+    "title": [
+      "PULP · Indie Showcase",
+      "PULP · Indie Showcase"
+    ],
+    "summary": [
+      "Отправили трейлер на витрину Lone Wulf Studio. Организаторы подтвердили получение заявки.",
+      "Submitted the PULP trailer to Lone Wulf Studio. The organizers confirmed receipt."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/zexeAI/76",
+        "label": [
+          "Пост о заявках",
+          "Read the submission update"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-01",
+    "kind": "launch",
+    "title": [
+      "Открыли santAI",
+      "santAI went live"
+    ],
+    "summary": [
+      "Опубликовали ссылку на Тайного Санту. Стало можно создать игру и пригласить свою компанию.",
+      "The Secret Santa app opened to the public. Players could create a game and invite their group."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/SECRETsantai_bot",
+        "label": [
+          "Запустить santAI",
+          "Launch santAI"
+        ]
+      },
+      {
+        "url": "https://t.me/zexeAI/73",
+        "label": [
+          "Пост о запуске",
+          "Launch announcement"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-11-20",
+    "kind": "launch",
+    "title": [
+      "Открыли тестовую версию PULP",
+      "PULP public test opened"
+    ],
+    "summary": [
+      "Стало можно попробовать игру в Telegram и превратить новость в бумажную фигурку.",
+      "The Telegram test build let visitors turn a news story into a paper figurine."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/PULPnews_bot",
+        "label": [
+          "Попробовать PULP",
+          "Try PULP"
+        ]
+      },
+      {
+        "url": "https://t.me/zexeAI/68",
+        "label": [
+          "Пост о тестовой версии",
+          "Public test announcement"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-11-19",
+    "kind": "launch",
+    "title": [
+      "Вышел бот agAIn",
+      "The agAIn bot went live"
+    ],
+    "summary": [
+      "Открыли бота для резервного копирования Telegram-каналов и повторной публикации сохранённых постов.",
+      "The bot for backing up Telegram channels and republishing saved posts opened to the public."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/agAIn_app",
+        "label": [
+          "Запустить agAIn",
+          "Launch agAIn"
+        ]
+      },
+      {
+        "url": "https://t.me/zexeAI/64",
+        "label": [
+          "Пост о запуске",
+          "Launch announcement"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-11-19",
+    "kind": "submission",
+    "title": [
+      "Заявка на Designers × AI",
+      "Designers × AI submission"
+    ],
+    "summary": [
+      "Отправили команде Telegram отдельный прототип восстановления удалённого поста на прежнее место.",
+      "Submitted a separate prototype for restoring a deleted post to its original place to the Telegram team."
+    ],
+    "links": [
+      {
+        "url": "https://t.me/zexeAI/65",
+        "label": [
+          "Пост о прототипе",
+          "Read about the prototype"
+        ]
+      }
+    ]
+  }
+]
+
 function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
   const root = document.createElement('div')
   const formatter = new Intl.DateTimeFormat(document.documentElement.lang || 'ru', {
@@ -78,35 +298,35 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
     return bar
   }
 
-  function actionLabel(address) {
-    const link = new URL(address, location.href)
-    switch (link.hostname) {
-      case 'launchsquare.co':
-        return link.pathname.includes('/launch/')
-          ? copy('Страница конкурса', 'Open contest page')
-          : copy('Открыть на LaunchSquare', 'Open on LaunchSquare')
-      case 'vc.ru': return copy('Читать на vc.ru', 'Read on vc.ru')
-      case 'lonewulfstudio.com': return copy('Открыть витрину', 'Open showcase')
-      case 'codeandcreateaward.com': return copy('Сайт премии', 'Open award website')
-      default: return copy('Открыть ссылку', 'Open link')
-    }
+  const categories = {
+    launch: copy('Запуск', 'Launch'),
+    submission: copy('Заявка', 'Submission'),
+    listing: copy('Размещение', 'Listing'),
+    press: copy('Публикация', 'Publication')
   }
 
   function eventCard(event, showDate) {
     const article = element('article', 'border-b border-[#cbd3de] bg-[#f8fafc] px-3 py-2 text-[13px] text-[#263646]')
+    const meta = element('p', 'block text-xs text-[#4d6580]')
     if (showDate) {
-      const time = element('time', 'block text-xs text-[#4d6580]', prettyDate(event.date))
+      const time = element('time', '', prettyDate(event.date))
       time.dateTime = event.date
-      article.append(time)
+      meta.append(time, ' · ')
     }
+    meta.append(categories[event.kind])
     const title = element('h3', 'text-sm font-bold text-[#172e44]', event.title)
     title.style.margin = '0'
     const description = element('p', 'mt-0.5 leading-snug', event.summary)
-    const link = element('a', 'mt-1 inline-block font-medium text-[#315e8c] underline-offset-2 hover:underline', actionLabel(event.url))
-    link.href = event.url
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    article.append(title, description, link)
+    const actions = element('div', 'flex flex-wrap')
+    actions.style.columnGap = '14px'
+    for (const action of event.links) {
+      const link = element('a', 'mt-1 inline-block font-medium text-[#315e8c] underline-offset-2 hover:underline', action.label)
+      link.href = action.url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      actions.append(link)
+    }
+    article.append(meta, title, description, actions)
     return article
   }
 
@@ -118,14 +338,13 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
     const day = selected()
     if (archive()) {
       root.replaceChildren(
-        heading(copy('Предстоящие', 'Upcoming')),
         ...(upcoming.length
-          ? upcoming.map(event => eventCard(event, true))
-          : [note(copy('Предстоящих событий пока нет.', 'No upcoming events yet.'))]),
-        heading(copy('Прошедшие', 'Past events')),
+          ? [heading(copy('Предстоящие', 'Upcoming')), ...upcoming.map(event => eventCard(event, true))]
+          : []),
         ...(past.length
-          ? past.map(event => eventCard(event, true))
-          : [note(copy('Прошедших событий пока нет.', 'No past events yet.'))])
+          ? [heading(copy('Хронология проектов', 'Project milestones')), ...past.map(event => eventCard(event, true))]
+          : []),
+        ...(!upcoming.length && !past.length ? [note(copy('Вех пока нет.', 'No milestones yet.'))] : [])
       )
       return
     }
@@ -138,13 +357,13 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
     }
 
     const suggestion = upcoming[0] ?? past[0]
-    const empty = note(copy('На эту дату анонсов нет.', 'No announcements for this date.'))
+    const empty = note(copy('На эту дату событий нет.', 'No milestones for this date.'))
     root.replaceChildren(dateHeading, empty)
     if (suggestion) {
       root.append(
         heading(upcoming.length
           ? copy('Ближайшее событие', 'Next event')
-          : copy('Последнее событие', 'Most recent event')),
+          : copy('Последняя веха', 'Latest milestone')),
         eventCard(suggestion, true)
       )
     }
@@ -173,7 +392,19 @@ function installCalendarAgenda(source) {
   const [, today, selected, archive, events] = state
   const [, renderEffect, copy] = effect
   const newAgenda = `(${renderCalendarAgenda.toString()})(${renderEffect},${today},${selected},${archive},${events},${copy})`
-  return source.slice(0, start) + newAgenda + source.slice(end + 1)
+  const listPrefix = `,${events}=[{date:"`
+  const listDeclaration = source.lastIndexOf(listPrefix, titleAt)
+  const weekdays = source.slice(listDeclaration, titleAt).match(
+    /\],[\w$]+=[\w$]+\?\["Sun","Mon","Tue","Wed","Thu","Fri","Sat"\]/
+  )
+  if (listDeclaration < 0 || !weekdays) throw new Error('The published calendar event list could not be identified.')
+  const listStart = listDeclaration + listPrefix.indexOf('[')
+  const listEnd = listDeclaration + weekdays.index + 1
+
+  const data = `${JSON.stringify(milestones)}.map(entry=>({date:entry.date,kind:entry.kind,title:${copy}(...entry.title),summary:${copy}(...entry.summary),links:entry.links.map(link=>({url:link.url,label:${copy}(...link.label)}))}))`
+  const originalStart = source.slice(0, listStart) + data + source.slice(listEnd, start)
+  const controls = source.slice(end + 1).replace(`${copy}("Все анонсы","All announcements")`, `${copy}("Все вехи","All milestones")`)
+  return originalStart + newAgenda + controls
 }
 
 function transformPhoneModules(client, transform) {
