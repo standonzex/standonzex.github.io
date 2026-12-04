@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -32,6 +32,9 @@ jobs:
           tar -xzf guestbook-notifications.tar.gz -C site
           echo "94b3ba40f53e07782c2f6be997a46b2668c3f8561a4c962943d4966e202e1ef7  guestbook-purple.tar.gz" | sha256sum -c -
           tar -xzf guestbook-purple.tar.gz -C site
+          echo "61a85d50469c6b60e9af9ffb9830bb1830d815bbb7aa122820726deb1ceb820e  lock-notifications.tar.gz" | sha256sum -c -
+          tar -xzf lock-notifications.tar.gz -C site
+          test -s site/assets/phone-DDRVoVrg.js
           test -s site/guestbook/purple/purple.css
           for route in index.html about/index.html guestbook/index.html projects/{santai,again,pulp}/index.html; do
             test -s "site/$route"
