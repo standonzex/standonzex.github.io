@@ -545,13 +545,270 @@ function transformPhoneModules(client, transform) {
   }
 }
 
+const mirrorCopyEdits = [
+  [
+    'Сюда я добавляю даты запусков, конкурсов и других событий. Их можно смотреть по дням или одним списком во «Всех анонсах».',
+    'Запуски, конкурсные заявки, результаты и публикации. Нажми на дату или открой «Все вехи», чтобы посмотреть хронологию.'
+  ],
+  [
+    'I keep track of launches, contests, and other events here. Browse by day or see everything under All announcements.',
+    'Launches, contest submissions, results, and publications. Pick a date or open All milestones to see the timeline.'
+  ],
+  [
+    'Если у тебя есть идея для проекта или ты заметила ошибку на сайте, напиши мне через «Сообщения».',
+    'В «Сообщениях» можно предложить идею или сообщить об ошибке в любом из трёх проектов или на сайте. Ник в Telegram оставляй, если хочешь получить ответ.'
+  ],
+  [
+    'Send me a message if you have an idea for a project or spot a bug on the site.',
+    'Use Messages to suggest an idea or report a bug in any of the three projects or on the site. Leave your Telegram username if you would like a reply.'
+  ],
+  [
+    'Я сделала santAI для друзей, которые говорят на разных языках. В демо можно открыть тайный чат и попробовать перевести анонимный вопрос.',
+    'Тайный Санта в Telegram с интерфейсом на 18 языках. В демо можно ответить на анонимный вопрос и увидеть перевод с русского на английский.'
+  ],
+  [
+    'I made santAI for friends who speak different languages. In the demo, open the Secret Santa chat and try translating an anonymous question.',
+    'Secret Santa in Telegram with an interface in 18 languages. In the demo, reply to an anonymous question and see the Russian-to-English translation.'
+  ],
+  [
+    'Я сделала agAIn после того, как случайно удалила пост. В демо можно создать резерв канала и восстановить удалённую фотографию.',
+    'В демо можно создать резерв канала и восстановить фото. Бот помогает вернуть заранее сохранённую публикацию. Копия появится в канале как новый пост.'
+  ],
+  [
+    'I made agAIn after accidentally deleting a post. In the demo, back up a channel and recover a deleted photo.',
+    'In the demo, back up a channel and recover a photo. The bot helps recover posts already in the backup by publishing a new copy to the channel.'
+  ],
+  [
+    'Я придумала PULP, чтобы из новости можно было сделать что-то своё. В демо можно отправить газету в шредер и получить чек.',
+    'На сайте можно пропустить газету через шредер и забрать чек. В игре в Telegram из бумажной массы можно слепить фигурку.'
+  ],
+  [
+    'I made PULP so you can turn the news into something of your own. In the demo, feed a newspaper into the shredder and get a receipt.',
+    'On the site, feed a newspaper into the shredder and collect a receipt. In the Telegram game, you can sculpt a figurine from the paper pulp.'
+  ],
+  [
+    'Здесь я собрала ролики о своих проектах. Можно посмотреть, как устроены тайный Санта, восстановление постов и шредер в PULP.',
+    'Ролики о santAI, agAIn и PULP, а также отдельная конкурсная работа для Telegram о восстановлении удалённых постов.'
+  ],
+  [
+    'I collected short videos about my projects here. See how Secret Santa, post recovery, and the PULP shredder work.',
+    'Videos about santAI, agAIn, and PULP, plus a separate Telegram contest entry about recovering deleted posts.'
+  ],
+  [
+    'Я Анастасия. Здесь рассказываю, как придумываю, рисую и собираю свои проекты. Отсюда можно открыть демо или написать мне.',
+    'Я Анастасия, дизайнер и разработчик. Здесь рассказываю, какие задачи решают мои проекты и что я в них сделала. Можно открыть демо или обсудить свой проект.'
+  ],
+  [
+    'I’m Anastasia. Here’s how I come up with, design, and build my projects. You can try a demo or get in touch from my profile.',
+    'I’m Anastasia, a designer and developer. See what problems my projects solve and what I built. You can open a demo or discuss your own project.'
+  ],
+  [
+    'В почте можно почитать примеры переписки со мной. Общие вопросы лежат отдельно, а у PULP, agAIn и santAI есть свои папки с письмами.',
+    'Примеры переписки обо мне и проектах. Выбери любой почтовый сервис, чтобы открыть готовые письма zexeAI.'
+  ],
+  [
+    'Read sample exchanges with me. There’s a folder for general questions and one each for PULP, agAIn, and santAI.',
+    'Read sample exchanges about me and my projects. Choose any mail provider to open the sample letters from zexeAI.'
+  ],
+  [
+    'Здесь можно записать голосовой отзыв. В списке записей можно послушать опубликованные отзывы.',
+    'Длительность новой записи — до 30 секунд. После «Стоп» его услышат другие посетители. Нажми на три точки, чтобы открыть список записей.'
+  ],
+  [
+    'Record a voice review here. Open the recordings list to listen to published reviews.',
+    'Record a new voice review of up to 30 seconds. Stop publishes it for other visitors. Tap the three dots to open the recordings.'
+  ],
+  ['Голосовой отзыв · до 30 секунд', 'Новая запись · до 30 секунд'],
+  ['Voice review · up to 30 seconds', 'New recording · up to 30 seconds'],
+  [
+    `santAI · игра на двух языках
+
+Я сделала santAI для друзей, которые говорят на разных языках. Участник может анонимно задать вопрос получателю, а бот переведёт вопрос и ответ между русским и английским.`,
+    `santAI · 18 языков
+
+В одной игре могут участвовать друзья из разных стран, и каждый выбирает язык интерфейса. На сайте я показала, как анонимный ответ о подарке переводится с русского на английский.`
+  ],
+  [
+    `santAI · a bilingual game
+
+I made santAI for friends who speak different languages. A player can ask their gift recipient a question anonymously, and the bot translates the question and answer between Russian and English.`,
+    `santAI · 18 languages
+
+Friends in different countries can join one game and choose their own interface language. The site demo shows an anonymous reply about a gift being translated from Russian into English.`
+  ],
+  [
+    'Бот сохраняет новые посты в отдельном приватном канале. Когда нужен удалённый пост, сохранённую копию можно опубликовать заново. Попробовать восстановление на примере можно командой /demo.',
+    'Бот сохраняет новые посты в отдельном приватном канале. Если удалённый пост успел попасть в резерв, его копию можно заново опубликовать. В веб-демо можно попробовать это на фотографии.'
+  ],
+  [
+    'The bot saves new posts in a separate private channel. If you need a deleted post, you can republish the saved copy. Use /demo to try a sample recovery.',
+    'The bot saves new posts in a separate private channel. If a deleted post made it into the backup, you can republish a copy. Try recovering a photo in the web demo.'
+  ],
+  [
+    'Выбираешь новость, измельчаешь лист и превращаешь бумажную массу в фигурку. Фигурку можно раскрасить и поставить на свою полку.',
+    'В веб-демо можно пропустить газету через шредер и забрать чек. В игре в Telegram из бумажной массы можно слепить фигурку, раскрасить и поставить на свою полку.'
+  ],
+  [
+    'Pick a news story, shred the page, and turn the paper pulp into a figurine. You can paint it and put it on your shelf.',
+    'In the web demo you can shred a newspaper and collect a receipt. In the Telegram game, sculpt a figurine from the paper pulp, paint it, and put it on your shelf.'
+  ],
+  ['Тайный Санта на двух языках', 'Можно играть на разных языках?'],
+  ['Secret Santa in two languages', 'Can we play in different languages?'],
+  [
+    'Да, одной игры хватит на всех. В santAI есть русский и английский, а анонимный вопрос своему получателю можно перевести прямо в боте. Я как раз делала это для компании друзей, которые говорят на разных языках.',
+    'Да, одной игры хватит на всех. В santAI каждый выбирает свой язык из 18. В демо на сайте можно увидеть, как анонимный ответ о подарке переводится с русского на английский.'
+  ],
+  [
+    'Yes, everyone can join the same game. santAI supports Russian and English, and the bot can translate an anonymous question for your gift recipient. I built it for groups like yours.',
+    'Yes, everyone can join the same game and choose their own interface language from 18 options. The site demo shows how an anonymous reply about a gift is translated from Russian into English.'
+  ],
+  [
+    'Да, напиши мне в личку канала zexeAI. Расскажи в паре предложений, что игрок делает в игре и что тебе в этой идее самой нравится.',
+    'На главной открой «Сообщения», затем «Идеи для zexeAI». Расскажи в паре предложений, что игрок делает и что тебе нравится в этой идее.'
+  ],
+  [
+    'Yes, send a direct message to the zexeAI channel. Tell me in a couple of sentences what the player does and what you like about the idea.',
+    'Open Messages on the home screen, then choose Ideas for zexeAI. In a couple of sentences, tell me what the player does and what you like about the idea.'
+  ],
+  [
+    ',link:{href:Ki.contact,label:N("Написать в Telegram","Message on Telegram")}}];',
+    '}];'
+  ],
+  [
+    'Собрала игру в Telegram с жеребьёвкой, списками желаний и анонимными вопросами с переводом. В демо можно пройти такую переписку.',
+    'Собрала игру в Telegram с жеребьёвкой, списками желаний и интерфейсом на 18 языках. В веб-демо можно пройти анонимную переписку с переводом с русского на английский.'
+  ],
+  [
+    'I built a Telegram game with a gift draw, wish lists, and translated anonymous messages. The demo lets you try a conversation.',
+    'I built a Telegram game with a gift draw, wish lists, and an interface in 18 languages. The web demo lets you try an anonymous conversation with Russian-to-English translation.'
+  ],
+  [
+    'Жеребьёвка в Telegram, вишлисты и анонимные вопросы с переводом между русским и английским.',
+    'Тайный Санта в Telegram с жеребьёвкой, вишлистами и интерфейсом на 18 языках. В веб-демо показан анонимный диалог с переводом с русского на английский.'
+  ],
+  [
+    'A gift draw, wish lists, and anonymous questions with Russian–English translation in Telegram.',
+    'Secret Santa in Telegram with a gift draw, wish lists, and an interface in 18 languages. The web demo shows an anonymous exchange translated from Russian into English.'
+  ],
+  [
+    'Демонстрация восстановления публикаций в Telegram.',
+    'Отдельная конкурсная работа для Telegram Designers × AI. В прототипе удалённый пост возвращается на прежнее место в канале.'
+  ],
+  [
+    'A demo of how to recover Telegram posts.',
+    'A separate entry for Telegram Designers × AI. The prototype restores a deleted post to its original place in the channel.'
+  ],
+  [
+    'um=e=>or(e)?"zexeai.com":e',
+    'um=e=>or(e)?window.location.host:e'
+  ],
+  [
+    `    return existing.map(section => section.id === 'apps'
+      ? { ...section, rows }
+      : section)`,
+    `    return existing.map(section => {
+      if (section.id === 'apps') return { ...section, rows }
+      if (section.id !== 'usage') return section
+      return {
+        ...section,
+        footnote: copy(
+          'Wi-Fi, оператор и геолокация работают внутри виртуального телефона на сайте.',
+          'Wi-Fi, carrier, and location apply to the virtual phone on this site.'
+        )
+      }
+    })`
+  ]
+]
+
+const annotatedVideos = {
+  'again-photo-restore.mp4': [
+    'В ролике показано, как найти в резерве сохранённую фотографию и опубликовать её заново.',
+    'See how to find a saved photo in the backup and publish it again.'
+  ],
+  'again-channel-backup.mp4': [
+    'В ролике показано, как выбрать историю канала для резервного копирования.',
+    'See how to choose which channel history to back up.'
+  ]
+}
+
+function addAgAInVideoDescriptions(source) {
+  for (const [file, description] of Object.entries(annotatedVideos)) {
+    const marker = 'file:"' + file + '",caption:'
+    const start = source.indexOf(marker)
+    const end = source.indexOf('}', start)
+    const item = source.slice(start, end)
+    if (start < 0 || end < 0) throw new Error('Could not identify the video: ' + file)
+    if (item.includes(',description:')) continue
+    const translate = item.match(/,caption:([\w$]+)\(/)?.[1]
+    if (!translate || !item.includes(',duration:')) throw new Error('Video caption or duration missing: ' + file)
+    const updated = item.replace(',duration:', () => ',description:' + translate + '(' +
+      description.map(text => JSON.stringify(text)).join(',') + '),duration:')
+    source = source.slice(0, start) + updated + source.slice(end)
+  }
+  return source
+}
+
+const oldNoteContent = Object.fromEntries([
+  ['zexeai-santai-notes', '', 'santAI · игра на двух языках'],
+  ['zexeai-again-notes', 'agAIn · как работает резерв\n\n', 'Бот сохраняет новые посты в отдельном приватном канале.'],
+  ['zexeai-pulp-notes', 'PULP · от новости к фигурке\n\n', 'Выбираешь новость, измельчаешь лист']
+].map(([id, prefix, start]) => {
+  const previous = mirrorCopyEdits.find(([text]) => text.startsWith(start))[0]
+  return [id, prefix + previous]
+}))
+
+function refreshUneditedNotes(saved, defaults, previous) {
+  let changed = false
+  const notes = saved.map(note => {
+    if (typeof note.content !== 'string' || note.content !== previous[note.id]) return note
+    const revised = defaults.find(entry => entry.id === note.id)
+    if (!revised) return note
+    changed = true
+    return { ...note, content: revised.ru }
+  })
+  return changed ? notes : saved
+}
+
+function installNoteCopyMigration(source) {
+  // Keep deletions, user edits and dates. Replace only the old built-in copy.
+  if (source.includes('function refreshUneditedNotes(')) return source
+  const initialization = source.match(/([\w$]+)=([\w$]+)\?\?([\w$]+)\(\),([\w$]+)=[\w$]+\.object\([\w$]+\),([\w$]+)=new Set\(\1\.map/)
+  const defaults = source.match(/([\w$]+)=\[\{id:"zexeai-santai-notes"/)?.[1]
+  if (!initialization || !defaults) throw new Error('Could not identify built-in Notes storage.')
+  const [match, current, saved, create] = initialization
+  const oldAssign = current + '=' + saved + '??' + create + '()'
+  const migration = '(' + refreshUneditedNotes.toString() + ')(' +
+    [saved, defaults, JSON.stringify(oldNoteContent)].join(',') + ')'
+  const nextAssign = current + '=' + saved + '?' + migration + ':' + create + '()'
+  const store = '(' + saved + '===void 0||!'
+  if (source.split(store).length !== 2) throw new Error('Could not identify the Notes persistence check.')
+  return source.replace(match, () => match.replace(oldAssign, () => nextAssign))
+    .replace(store, '(' + saved + '!==' + current + '||!')
+}
+
+function updateMirrorCopy(source) {
+  if (!source.includes('function buildPortfolioAppGuide(')) return source
+  for (const [previous, next] of mirrorCopyEdits) {
+    if (source.includes(next) && !source.includes(previous)) continue
+    if (source.split(previous).length !== 2) {
+      throw new Error('Could not identify the mirror copy: ' + previous)
+    }
+    source = source.replace(previous, () => next)
+  }
+  return installNoteCopyMigration(addAgAInVideoDescriptions(source))
+}
+
+export function installMirrorCopy(client) {
+  transformPhoneModules(client, updateMirrorCopy)
+}
+
 export function installSantaiMirrorUpdates(client) {
   const gallery = join(client, 'zexeai', 'gallery')
   for (const extension of ['mp4', 'jpg']) {
     const name = squareSantaiClip + '.' + extension
     copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
   }
-  transformPhoneModules(client, source => installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))
+  transformPhoneModules(client, source => updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source)))))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
