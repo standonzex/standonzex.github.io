@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, mirror-analytics.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -66,6 +66,32 @@ jobs:
             test -s "site/en/$route"
           done
           test -s site/guestbook/live.js
+      - name: Add mirror-only visit and bot statistics
+        run: |
+          echo "cbbe0b7c4b594dac34c940039f12520077969f7f906eddcea2c9a9f7a8409902  mirror-analytics.tar.gz" | sha256sum -c -
+          tar -xzf mirror-analytics.tar.gz -C site
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path('site')
+          for relative in ('', 'en'):
+              language = root / relative
+              for pattern in ('index.html', 'about/index.html', 'desktop/index.html', 'guestbook/index.html', 'voice-memos/index.html',
+                              'santa/index.html', 'again/index.html', 'pulp/index.html', 'projects/**/*.html', 'guides/**/*.html'):
+                  for page in language.glob(pattern):
+                      html = page.read_text(encoding='utf-8')
+                      script = '<script type="module" src="/mirror-analytics.js"></script>'
+                      if script not in html and '</head>' in html:
+                          page.write_text(html.replace('</head>', f'  {script}\n</head>', 1), encoding='utf-8')
+          for project in ('again', 'pulp', 'demos'):
+              for page in (root / 'zexeai' / project).glob('*.html'):
+                  html = page.read_text(encoding='utf-8')
+                  script = '<script type="module" src="/mirror-analytics.js"></script>'
+                  if script not in html and '</head>' in html:
+                      page.write_text(html.replace('</head>', f'  {script}\n</head>', 1), encoding='utf-8')
+          PY
+          test -s site/insights/index.html
+          test -s site/mirror-analytics.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
