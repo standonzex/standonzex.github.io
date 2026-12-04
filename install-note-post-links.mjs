@@ -441,8 +441,12 @@ const lockNotices = [
     message: ['Пропусти газету через шредер и забери чек.', 'Shred a newspaper and collect your receipt.'], minutesAgo: 11
   },
   {
+    destination: 'again', bundle: 'com.nos4.zexeai.again', icon: 'ZexeAgAIn', title: ['agAIn', 'agAIn'],
+    message: ['Создай копию канала и восстанови удалённый пост.', 'Back up a channel and restore a deleted post.'], minutesAgo: 14
+  },
+  {
     destination: 'settings-guide', bundle: 'com.nos4.preferences', icon: 'Settings', title: ['Настройки', 'Settings'],
-    message: ['Загляни в настройки, чтобы узнать, как устроен сайт.', 'Open Settings to see how the site works.'], minutesAgo: 14
+    message: ['Загляни в настройки, чтобы узнать, как устроен сайт.', 'Open Settings to see how the site works.'], minutesAgo: 17
   }
 ]
 
