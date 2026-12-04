@@ -246,16 +246,35 @@ function linkMailFolders(source) {
 
 function buildPortfolioAppGuide(findApp, english, iconUrl) {
   const copy = (ru, en) => english ? en : ru
-  const projectApps = ['santai', 'again', 'pulp']
-    .map(id => findApp('com.nos4.zexeai.' + id))
-    .filter(Boolean)
+  const projectSpecs = [
+    ['santai', [
+      'Я сделала santAI для друзей, которые говорят на разных языках. В демо можно открыть тайный чат и попробовать перевести анонимный вопрос.',
+      'I made santAI for friends who speak different languages. In the demo, open the Secret Santa chat and try translating an anonymous question.'
+    ]],
+    ['again', [
+      'Я сделала agAIn после того, как случайно удалила пост. В демо можно создать резерв канала и восстановить удалённую фотографию.',
+      'I made agAIn after accidentally deleting a post. In the demo, back up a channel and recover a deleted photo.'
+    ]],
+    ['pulp', [
+      'Я придумала PULP, чтобы из новости можно было сделать что-то своё. В демо можно отправить газету в шредер и получить чек.',
+      'I made PULP so you can turn the news into something of your own. In the demo, feed a newspaper into the shredder and get a receipt.'
+    ]]
+  ]
+  const projectEntries = projectSpecs.flatMap(([slug, text]) => {
+    const bundle = 'com.nos4.zexeai.' + slug
+    const app = findApp(bundle)
+    return app ? [{
+      id: 'guide-project-' + slug, title: app.displayName, icon: app.icon, text: copy(...text),
+      actions: [{ bundle, label: copy('Открыть демо', 'Open demo') }]
+    }] : []
+  })
   const projects = {
     id: 'guide-projects', title: copy('Проекты', 'Projects'), icon: 'Folder',
     text: copy(
       'В этой папке я собрала santAI, agAIn и PULP. Выбери проект, чтобы попробовать его прямо на сайте.',
       'I put santAI, agAIn, and PULP in this folder. Pick a project to try it right here on the site.'
     ),
-    actions: projectApps.map(app => ({ bundle: app.bundleId, label: app.displayName }))
+    actions: projectEntries.map(project => ({ bundle: project.actions[0].bundle, label: project.title }))
   }
   const specs = [
     ['zexeai.videos', ['Видео', 'Videos'], ['Смотреть видео', 'Watch videos'], [
@@ -311,14 +330,14 @@ function buildPortfolioAppGuide(findApp, english, iconUrl) {
       actions: [{ bundle, label: copy(...action) }]
     }] : []
   })
-  const entries = [projects, ...apps]
+  const entries = [projects, ...projectEntries, ...apps]
   const byId = new Map(entries.map(app => [app.id, app]))
 
   function sections(existing, isRoot, accessory) {
     if (!isRoot) return existing
     const rows = entries.map(({ id, title, icon }) => ({ id, title, icon, accessory, destination: id }))
     return existing.map(section => section.id === 'apps'
-      ? { ...section, rows: [...section.rows.filter(row => row.id === 'general'), ...rows] }
+      ? { ...section, rows }
       : section)
   }
 
@@ -351,7 +370,12 @@ function buildPortfolioAppGuide(findApp, english, iconUrl) {
 }
 
 function linkSettingsAppGuide(source) {
-  if (!source.includes('title:"Airplane Mode"') || source.includes('buildPortfolioAppGuide')) return source
+  if (!source.includes('title:"Airplane Mode"')) return source
+  if (source.includes('buildPortfolioAppGuide')) {
+    const guide = /\(function buildPortfolioAppGuide\([\w$, ]*\)\s*\{[\s\S]*?\}\)\(([\w$]+)\.findPortfolioApp,/
+    if (!guide.test(source)) throw new Error('The installed Settings app guide could not be updated.')
+    return source.replace(guide, (_, props) => '(' + buildPortfolioAppGuide.toString() + ')(' + props + '.findPortfolioApp,')
+  }
   const catalog = source.match(/"apps",\[\{id:"general",title:"General",icon:"Settings_General",accessory:([\w$]+)\.chevron,destination:[\w$]+\.general\},\{id:"mail",title:"Mail, Contacts, Calendars"/)
   const preference = source.match(/([\w$]+)="com\.nos4\.preferences"/)
   const springboard = preference && source.slice(preference.index, preference.index + 16000)
