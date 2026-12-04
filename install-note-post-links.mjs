@@ -43,6 +43,26 @@ function linkNotesToolbar(source) {
   return source.slice(0, end) + binding + source.slice(end)
 }
 
+function restoreHomeUnlock(source) {
+  const replyLabel = '("Сдвинь, чтобы ответить","slide to reply")'
+  if (!source.includes(replyLabel)) return source
+
+  // The lock notifications pass an explicit destination. The slider should
+  // run the same unlock animation without launching a notification's app.
+  const keyboard = [...source.matchAll(/onKeyboardActivate:\(\)=>\s*([\w$]+)\("santai"\)/g)]
+  if (keyboard.length !== 1) throw new Error('The lock slider keyboard action could not be identified.')
+  const [keyboardAction, open] = keyboard[0]
+  const pointerAction = `{${open}("santai");return}`
+  if (source.split(pointerAction).length !== 2 || source.split(replyLabel).length !== 2) {
+    throw new Error('The lock slider swipe action or label could not be identified.')
+  }
+
+  return source
+    .replace(pointerAction, `{${open}();return}`)
+    .replace(keyboardAction, `onKeyboardActivate:()=>${open}()`)
+    .replace(replyLabel, '("Разблокировать","slide to unlock")')
+}
+
 export function installNotePostLinks(client) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -60,7 +80,7 @@ export function installNotePostLinks(client) {
     const source = readFileSync(join(assets, name), 'utf8')
     const dependencies = [...source.matchAll(reference)].map(match => match[2])
       .filter(file => existsSync(join(assets, file)))
-    modules.set(name, { source, updated: linkNotesToolbar(source), dependencies })
+    modules.set(name, { source, updated: restoreHomeUnlock(linkNotesToolbar(source)), dependencies })
     pending.push(...dependencies)
   }
   const changed = new Set([...modules].filter(([, module]) => module.source !== module.updated).map(([name]) => name))
