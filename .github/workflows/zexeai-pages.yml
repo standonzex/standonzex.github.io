@@ -26,8 +26,11 @@ jobs:
           sha256sum -c site-bundle.sha256
           mkdir site
           tar -xzf zexeai-pages.tar.gz -C site
+          echo "3552ce3bd78c81da1e9e82128d2d9350a5f80029c6b07449344a60f5749aef41  mirror-update.tar.gz" | sha256sum -c -
+          tar -xzf mirror-update.tar.gz -C site
           for route in index.html about/index.html projects/{santai,again,pulp}/index.html; do
             test -s "site/$route"
+            test -s "site/en/$route"
           done
       - uses: actions/upload-pages-artifact@v4
         with:
