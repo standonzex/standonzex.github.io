@@ -604,11 +604,11 @@ const mirrorCopyEdits = [
   ],
   [
     'В почте можно почитать примеры переписки со мной. Общие вопросы лежат отдельно, а у PULP, agAIn и santAI есть свои папки с письмами.',
-    'Здесь я отвечаю на вопросы о себе, сайте и проектах. В каждой папке — своя тема.'
+    'Здесь я отвечаю на вопросы о себе, сайте и проектах. Можно задать свой вопрос прямо в Mail.'
   ],
   [
     'Read sample exchanges with me. There’s a folder for general questions and one each for PULP, agAIn, and santAI.',
-    'Find my answers to questions about me, the site, and my projects. Each folder covers a different topic.'
+    'Find answers about me, the site, and my projects. You can ask your own question in Mail.'
   ],
   [
     'Здесь можно записать голосовой отзыв. В списке записей можно послушать опубликованные отзывы.',
@@ -794,6 +794,195 @@ function updateMailAccountSubtitle(source) {
   return source.replace(subtitle, (_, before, after) => before + '"Вопросы и ответы","Questions & Answers"' + after)
 }
 
+function createMailQuestion(root, english) {
+  const copy = (ru, en) => english ? en : ru
+  const ask = copy('Задать вопрос', 'Ask a question')
+  const sendLabel = copy('Отправить', 'Send')
+  const text = (tag, value, className) => {
+    const node = document.createElement(tag)
+    if (value) node.textContent = value
+    if (className) node.className = className
+    return node
+  }
+  if (!document.getElementById('zexe-mail-question-styles')) {
+    const style = text('style', [
+      '.mq-entry{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 14px;text-align:left;background:linear-gradient(#fff,#e8edf4);border-bottom:1px solid #a4b1c2;font-size:15px;font-weight:700;color:#254a7d;text-shadow:0 1px #fff}',
+      '.mq-entry span{font-size:24px;line-height:1}',
+      '.mail-threads{position:relative}',
+      '.mq-composer{position:absolute;z-index:5;inset:20px 0 0;display:flex;flex-direction:column;background:#f6f8fb;color:#202a39;overflow:hidden}',
+      '.mq-bar{display:grid;grid-template-columns:76px 1fr 86px;gap:4px;align-items:center;min-height:44px;padding:0 5px;background:linear-gradient(#b8c6d9,#859bb9 49%,#758bab 51%,#6880a1);border-block:1px solid #576b89;text-align:center;color:#fff;text-shadow:0 -1px #425772}',
+      '.mq-bar h1{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}',
+      '.mq-bar button{min-height:31px;padding:2px 4px;border:1px solid #475e80;border-radius:5px;background:linear-gradient(#a9b9d0,#778dad 48%,#6a81a4 50%,#5e769c);color:#fff;font-size:12px;font-weight:700;text-shadow:0 -1px #425772;box-shadow:inset 0 1px #ffffff77,0 1px #ffffff40}',
+      '.mq-bar button[type=submit]{background:linear-gradient(#89abdf,#517abd 48%,#3e67ae 50%,#325898)}.mq-bar button:disabled{opacity:.65}',
+      '.mq-form{display:flex;flex:1;flex-direction:column;min-height:0}.mq-body{overflow:auto;flex:1;background:#fff}',
+      '.mq-line{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:43px;padding:7px 14px;border-bottom:1px solid #c9d0da;color:#4c5f79;font-size:14px}',
+      '.mq-line strong{font-size:15px;color:#243244}.mq-line input{width:52%;min-width:5rem;text-align:right;color:#213349;border:0;background:#fff;padding:4px;font-size:16px}',
+      '.mq-message{display:block;padding:11px 14px 0;color:#435771;font-size:14px;font-weight:700}',
+      '.mq-message textarea{display:block;width:100%;min-height:114px;resize:vertical;margin-top:6px;border:1px solid #b7c4d6;border-radius:4px;padding:8px;color:#182538;background:#fff;font-size:16px;line-height:1.45}',
+      '.mq-note,.mq-status{margin:9px 14px;font-size:13px;line-height:1.45;color:#4a5d76}.mq-status[data-error=true]{color:#922e32}.mq-status[data-success=true]{color:#28704e;font-weight:700}',
+      '.mq-composer [hidden]{display:none!important}',
+      '.mq-composer :focus-visible,.mq-entry:focus-visible{outline:2px solid #376db4;outline-offset:-2px}'
+    ].join('\n'))
+    style.id = 'zexe-mail-question-styles'
+    document.head.append(style)
+  }
+  let composer
+  let openingButton
+  let covered = []
+  let sending = false
+  let sent = false
+  let attempt
+
+  function build() {
+    const panel = text('section', '', 'mq-composer')
+    panel.setAttribute('role', 'dialog')
+    panel.setAttribute('aria-modal', 'true')
+    panel.setAttribute('aria-label', ask)
+    const form = text('form', '', 'mq-form')
+    const bar = text('header', '', 'mq-bar')
+    const close = text('button', copy('Отмена', 'Cancel'))
+    close.type = 'button'
+    const title = text('h1', ask)
+    const send = text('button', sendLabel)
+    send.type = 'submit'
+    bar.append(close, title, send)
+
+    const body = text('div', '', 'mq-body')
+    const recipient = text('p', '', 'mq-line')
+    recipient.append(text('span', copy('Кому', 'To')), text('strong', copy('Анастасии', 'Anastasia')))
+    const contactRow = text('label', '', 'mq-line')
+    const contact = text('input')
+    Object.assign(contact, { type: 'text', name: 'telegram', placeholder: '@username', maxLength: 33, autocomplete: 'off', spellcheck: false })
+    contact.setAttribute('autocapitalize', 'none')
+    contactRow.append(text('span', copy('Telegram · по желанию', 'Telegram · optional')), contact)
+    const messageRow = text('label', '', 'mq-message')
+    const message = text('textarea')
+    Object.assign(message, { name: 'message', required: true, maxLength: 1000, rows: 5 })
+    messageRow.append(text('span', copy('Твой вопрос', 'Your question')), message)
+    const hint = text('p', copy('Оставь свой @ник, если хочешь получить ответ в Telegram.', 'Leave your @username if you would like a reply on Telegram.'), 'mq-note')
+    const status = text('p', '', 'mq-status')
+    status.setAttribute('role', 'status')
+    status.setAttribute('aria-live', 'polite')
+    body.append(recipient, contactRow, messageRow, hint, status)
+    form.append(bar, body)
+    panel.append(form)
+
+    function dismiss() {
+      if (sending) return
+      panel.remove()
+      for (const element of covered) element.inert = false
+      covered = []
+      if (sent) {
+        sent = false
+        attempt = undefined
+        form.reset()
+        recipient.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = false
+        close.textContent = copy('Отмена', 'Cancel')
+        send.hidden = false
+        status.textContent = ''
+        delete status.dataset.error
+        delete status.dataset.success
+      }
+      if (openingButton?.isConnected) openingButton.focus()
+    }
+    close.addEventListener('click', dismiss)
+    panel.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        dismiss()
+      }
+    })
+    form.addEventListener('submit', async event => {
+      event.preventDefault()
+      if (sending || sent) return
+      const question = message.value.trim()
+      const telegram = contact.value.trim().replace(/^@/, '')
+      delete status.dataset.success
+      delete status.dataset.error
+      if (!question || !/^[a-zA-Z0-9_]{0,32}$/.test(telegram)) {
+        status.dataset.error = 'true'
+        status.textContent = !question
+          ? copy('Напиши свой вопрос.', 'Write your question.')
+          : copy('Проверь @ник в Telegram или оставь поле пустым.', 'Check the Telegram @username or leave it blank.')
+        return
+      }
+
+      const payload = JSON.stringify({message:question, telegram})
+      if (attempt?.payload !== payload) attempt = {payload, id:crypto.randomUUID().replaceAll('-', '')}
+      sending = true
+      close.disabled = send.disabled = contact.disabled = message.disabled = true
+      status.textContent = copy('Отправляем…', 'Sending…')
+      try {
+        const response = await fetch('https://zexeai-guestbook.stsxyx.workers.dev/mail/questions', {
+          method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({id:attempt.id, message:question, telegram}),
+          signal: AbortSignal.timeout(12000)
+        })
+        if (!response.ok || (await response.json()).ok !== true) throw new Error('Not accepted')
+        sent = true
+        message.value = contact.value = ''
+        recipient.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = true
+        send.hidden = true
+        close.textContent = copy('Готово', 'Done')
+        status.dataset.success = 'true'
+        status.textContent = copy('Вопрос отправлен Анастасии.', 'Your question was sent to Anastasia.')
+      } catch {
+        status.dataset.error = 'true'
+        status.textContent = copy('Вопрос пока не отправлен. Попробуй ещё раз.', 'Your question has not been sent yet. Please try again.')
+      } finally {
+        sending = false
+        close.disabled = send.disabled = contact.disabled = message.disabled = false
+        if (sent) close.focus()
+      }
+    })
+    return {panel, close}
+  }
+
+  function open() {
+    composer ??= build()
+    if (composer.panel.isConnected) return
+    openingButton = document.activeElement
+    covered = [...root.children].filter(element => !element.inert)
+    for (const element of covered) element.inert = true
+    root.append(composer.panel)
+    composer.close.focus()
+  }
+
+  function withAction(pane) {
+    const entry = text('button', ask, 'mq-entry')
+    entry.type = 'button'
+    const chevron = text('span', '›')
+    chevron.setAttribute('aria-hidden', 'true')
+    entry.append(chevron)
+    entry.addEventListener('click', open)
+    pane.prepend(entry)
+    return pane
+  }
+
+  return {open, withAction}
+}
+
+
+function installMailQuestion(source) {
+  if (source.includes('function createMailQuestion(')) return source
+  const folders = source.indexOf('mailFolders=(function buildMailFolders(')
+  if (folders < 0) return source
+  const end = source.indexOf('statusBarHeight:24,titleBarHeight:60,directionsBarHeight:', folders)
+  if (end < 0) throw new Error('Could not identify the end of Mail.')
+  let mail = source.slice(folders, end)
+  const frame = mail.match(/var ([\w$]+)=[\w$]+\(\);return [\w$]+\(\1,[\w$]+\([\w$]+,\{style:"inApp"\}\)/)
+  const action = 'mailFolders.list(setMailFolder)'
+  const toolbar = /get detail\(\)\{return [\w$]+\(\)!==void 0\},get status\(\)\{return [\w$]+\("Почта zexeAI","zexeAI Mail"\)\}/
+  if (!frame || !mail.includes(action) || !toolbar.test(mail)) throw new Error('Could not connect the Mail composer.')
+  const [entry, root] = frame
+  mail = mail.replace(entry, () => entry.replace(
+    ';return ', () => ';const mailQuestion=(' + createMailQuestion.toString() + ')(' + root + ',document.documentElement.lang==="en");return '
+  ))
+  mail = mail.replace(action, () => 'mailQuestion.withAction(' + action + ')')
+    .replace(toolbar, original => original + ',onCompose:mailQuestion.open')
+  return source.slice(0, folders) + mail + source.slice(end)
+}
+
 function updateMirrorCopy(source) {
   if (!source.includes('function buildPortfolioAppGuide(')) return source
   for (const [previous, next] of mirrorCopyEdits) {
@@ -803,7 +992,7 @@ function updateMirrorCopy(source) {
     }
     source = source.replace(previous, () => next)
   }
-  return installNoteCopyMigration(addAgAInVideoDescriptions(updateMailAccountSubtitle(source)))
+  return installMailQuestion(installNoteCopyMigration(addAgAInVideoDescriptions(updateMailAccountSubtitle(source))))
 }
 
 export function installMirrorCopy(client) {
