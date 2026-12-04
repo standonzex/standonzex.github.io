@@ -244,6 +244,165 @@ function linkMailFolders(source) {
   return source.slice(0, setup) + mail + source.slice(end)
 }
 
+function buildPortfolioAppGuide(findApp, english, iconUrl) {
+  const copy = (ru, en) => english ? en : ru
+  const projectApps = ['santai', 'again', 'pulp']
+    .map(id => findApp('com.nos4.zexeai.' + id))
+    .filter(Boolean)
+  const projects = {
+    id: 'guide-projects', title: copy('Проекты', 'Projects'), icon: 'Folder',
+    text: copy(
+      'В этой папке я собрала santAI, agAIn и PULP. Выбери проект, чтобы попробовать его прямо на сайте.',
+      'I put santAI, agAIn, and PULP in this folder. Pick a project to try it right here on the site.'
+    ),
+    actions: projectApps.map(app => ({ bundle: app.bundleId, label: app.displayName }))
+  }
+  const specs = [
+    ['zexeai.videos', ['Видео', 'Videos'], ['Смотреть видео', 'Watch videos'], [
+      'Здесь я собрала ролики о своих проектах. Можно посмотреть, как устроены тайный Санта, восстановление постов и шредер в PULP.',
+      'I collected short videos about my projects here. See how Secret Santa, post recovery, and the PULP shredder work.'
+    ]],
+    ['zexeai.about', ['Обо мне', 'About'], ['Открыть профиль', 'Open profile'], [
+      'Я Анастасия. Здесь рассказываю, как придумываю, рисую и собираю свои проекты. Отсюда можно открыть демо или написать мне.',
+      'I’m Anastasia. Here’s how I come up with, design, and build my projects. You can try a demo or get in touch from my profile.'
+    ]],
+    ['mobilenotes', ['Заметки', 'Notes'], ['Открыть «Заметки»', 'Open Notes'], [
+      'Посты из моего Telegram-канала автоматически появляются здесь. Открой любую заметку из канала и нажми на конверт, чтобы прочитать оригинал.',
+      'Posts from my Telegram channel appear here automatically. Open a note from the channel and tap the envelope to read the original.'
+    ]],
+    ['mobileslideshow', ['Фото', 'Photos'], ['Открыть альбомы', 'Open albums'], [
+      'Здесь есть альбомы santAI, agAIn и PULP. Я собрала в них кадры из проектов, чтобы можно было рассмотреть детали.',
+      'Browse my santAI, agAIn, and PULP albums for a closer look at the projects.'
+    ]],
+    ['mobilecal', ['Календарь', 'Calendar'], ['Открыть календарь', 'Open calendar'], [
+      'Сюда я добавляю даты запусков, конкурсов и других событий. Их можно смотреть по дням или одним списком во «Всех анонсах».',
+      'I keep track of launches, contests, and other events here. Browse by day or see everything under All announcements.'
+    ]],
+    ['mobilemail', ['Mail', 'Mail'], ['Открыть «Почту»', 'Open Mail'], [
+      'В почте можно почитать примеры переписки со мной. Общие вопросы лежат отдельно, а у PULP, agAIn и santAI есть свои папки с письмами.',
+      'Read sample exchanges with me. There’s a folder for general questions and one each for PULP, agAIn, and santAI.'
+    ]],
+    ['mobilesafari', ['Safari', 'Safari'], ['Открыть Safari', 'Open Safari'], [
+      'В Safari открывается моя гостевая книга. Там можно оставить отзыв о сайте или о проекте и почитать, что написали другие.',
+      'Safari opens my guestbook. Leave a review about the site or a project and read what other visitors wrote.'
+    ]],
+    ['voicememos', ['Voice Memos', 'Voice Memos'], ['Открыть диктофон', 'Open Voice Memos'], [
+      'Здесь можно записать голосовой отзыв. В списке записей можно послушать опубликованные отзывы.',
+      'Record a voice review here. Open the recordings list to listen to published reviews.'
+    ]],
+    ['zexeai.telegram', ['Telegram', 'Telegram'], ['Открыть Telegram', 'Open Telegram'], [
+      'Здесь собраны ссылки на мой канал и проекты в Telegram. В канале я показываю, над чем работаю, и делюсь новыми версиями.',
+      'Find my channel and Telegram projects here. In the channel I share what I’m working on and post updates.'
+    ]],
+    ['zexeai.messages', ['Сообщения', 'Messages'], ['Открыть «Сообщения»', 'Open Messages'], [
+      'Если у тебя есть идея для проекта или ты заметила ошибку на сайте, напиши мне через «Сообщения».',
+      'Send me a message if you have an idea for a project or spot a bug on the site.'
+    ]],
+    ['mobilemusicplayer', ['Музыка', 'Music'], ['Открыть музыку', 'Open Music'], [
+      'Это плеер в стиле старого iPod. Здесь можно включить музыку, пока гуляешь по сайту.',
+      'This is a player styled like an old iPod. Put on some music while you look around the site.'
+    ]]
+  ]
+  const apps = specs.flatMap(([slug, title, action, text]) => {
+    const bundle = 'com.nos4.' + slug
+    const app = findApp(bundle)
+    return app ? [{
+      id: 'guide-' + slug, title: copy(...title), icon: app.icon, text: copy(...text),
+      actions: [{ bundle, label: copy(...action) }]
+    }] : []
+  })
+  const entries = [projects, ...apps]
+  const byId = new Map(entries.map(app => [app.id, app]))
+
+  function sections(existing, isRoot, accessory) {
+    if (!isRoot) return existing
+    const rows = entries.map(({ id, title, icon }) => ({ id, title, icon, accessory, destination: id }))
+    return existing.map(section => section.id === 'apps'
+      ? { ...section, rows: [...section.rows.filter(row => row.id === 'general'), ...rows] }
+      : section)
+  }
+
+  function render(id, open, makeButton) {
+    const app = byId.get(id)
+    const outer = document.createElement('div')
+    Object.assign(outer.style, { padding: '16px 10px', fontFamily: 'Helvetica Neue Local, Helvetica, Arial, sans-serif' })
+    const card = document.createElement('section')
+    Object.assign(card.style, {
+      border: '1px solid #a5abb4', borderRadius: '10px', background: '#fff',
+      padding: '14px', boxShadow: '0 1px 0 #ffffffa0'
+    })
+    const icon = document.createElement('img')
+    icon.src = iconUrl(app.icon)
+    icon.alt = ''
+    icon.width = 46
+    icon.height = 46
+    icon.draggable = false
+    const text = document.createElement('p')
+    text.textContent = app.text
+    Object.assign(text.style, { fontSize: '15px', lineHeight: '1.45', color: '#263040', marginTop: '10px' })
+    card.append(icon, text)
+    const actions = document.createElement('div')
+    Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '12px' })
+    for (const action of app.actions) actions.append(makeButton(action.label, () => open(action.bundle)))
+    outer.append(card, actions)
+    return outer
+  }
+  return { byId, sections, render }
+}
+
+function linkSettingsAppGuide(source) {
+  if (!source.includes('title:"Airplane Mode"') || source.includes('buildPortfolioAppGuide')) return source
+  const catalog = source.match(/"apps",\[\{id:"general",title:"General",icon:"Settings_General",accessory:([\w$]+)\.chevron,destination:[\w$]+\.general\},\{id:"mail",title:"Mail, Contacts, Calendars"/)
+  const preference = source.match(/([\w$]+)="com\.nos4\.preferences"/)
+  const springboard = preference && source.slice(preference.index, preference.index + 16000)
+  const call = springboard?.match(/===([\w$]+)\},get children\(\)\{return [\w$]+\(([\w$]+),\{get width\(\)\{return [\w$]+\.stageWidth\},get height\(\)\{return [\w$]+\(\)\}\}\)/g)
+    ?.find(match => match.startsWith('===' + preference[1] + '}'))
+  const component = call?.match(/return [\w$]+\(([\w$]+),\{get width/)[1]
+  const launch = springboard?.match(/onLaunch:([\w$]+),onFolderLaunch:/)?.[1]
+  const lookup = springboard?.match(/=>\{const [\w$]+=([\w$]+)\([\w$]+\);[\w$]+&&\(/)?.[1]
+  const nativeButton = source.match(/[\w$]+\(([\w$]+),\{(?:get title\(\)\{return [\w$]+\("Далее","Next"\)\}|title:"Далее"),tone:"blue",onClick:\(\)=>[\w$]+\(!0\)\}/)?.[1]
+  const asset = source.indexOf('.startsWith("homescreen-icons/")')
+  const iconUrl = [...source.slice(Math.max(0, asset - 165), asset).matchAll(/([\w$]+)=[\w$]+=>\{const /g)].at(-1)?.[1]
+  const declaration = [...source.matchAll(/,([\w$]+)=([\w$]+)=>\{const\[([\w$]+),[\w$]+\]=[\w$]+\(([\w$]+)\.root\),/g)]
+    .find(match => match[1] === component)
+  if (!catalog || !call || !launch || !lookup || !nativeButton || !iconUrl || !declaration) {
+    throw new Error('The compiled Settings app could not be identified.')
+  }
+  const [, , props, view, pages] = declaration
+  const end = source.indexOf('outerInsetX:6,topSpacing:2,panelGap:10', declaration.index)
+  if (end < 0) throw new Error('The compiled Settings app boundary is missing.')
+  let settings = source.slice(declaration.index, end)
+  const route = settings.match(
+    /([\w$]+)=([\w$]+)=>([\w$]+)\(([\w$]+),\{get fallback\(\)\{return \3\(([\w$]+),\{get sections\(\)\{var ([\w$]+);return\(\(\6=([\w$]+)\(\2\)\)==null\?void 0:\6\.sections\)\?\?\[\]\},onOpen:([\w$]+)\}\)\}/
+  )
+  if (!route) throw new Error('The compiled Settings navigation is missing.')
+  const [, pageFor, id, create, pageSwitch, list, lookupPage, open] = route.filter((_, index) => index !== 6)
+  const listDefinition = [...source.slice(0, declaration.index).matchAll(/([\w$]+)=[\w$]+=>[\w$]+\(([\w$]+),\{class:"h-full w-full",get children\(\)\{var [\w$]+=[\w$]+\(\);return [\w$]+\([\w$]+,[\w$]+\([\w$]+,\{get each\(\)\{return [\w$]+\.sections\}/g)]
+    .find(match => match[1] === list)
+  const scroll = listDefinition?.[2]
+  const title = settings.match(/get title\(\)\{return ([\w$]+)\(([\w$]+)\(\)\)\},get back\(\)\{/)
+  if (!scroll || !title || title[2] !== view) throw new Error('The native Settings layout is missing.')
+
+  settings = settings.replace(route[0],
+    pageFor + '=' + id + '=>appGuide.byId.has(' + id + ')?' + create + '(' + scroll +
+    ',{class:"h-full w-full",get children(){return appGuide.render(' + id + ',' + props + '.openPortfolioApp,' +
+    '(title,onClick)=>' + create + '(' + nativeButton + ',{title,tone:"blue",onClick}))}}):' +
+    create + '(' + pageSwitch + ',{get fallback(){return ' + create + '(' + list +
+    ',{get sections(){return appGuide.sections(' + lookupPage + '(' + id + ')?.sections??[],' +
+    id + '===' + pages + '.root,' + catalog[1] + '.chevron)},onOpen:' + open + '})}')
+  settings = settings.replace(title[0],
+    'get title(){return appGuide.byId.get(' + view + '())?.title??' + title[1] + '(' + view + '())},get back(){')
+  settings = settings.replace('=>{const[', '=>{const appGuide=(' + buildPortfolioAppGuide.toString() +
+    ')(' + props + '.findPortfolioApp,document.documentElement.lang==="en",' + iconUrl + ');const[')
+
+  const callPrefix = call.slice(0, call.indexOf('{get width'))
+  const wiring = 'findPortfolioApp:' + lookup + ',openPortfolioApp:bundle=>{const app=' + lookup +
+    '(bundle);if(app)' + launch + '(app,false)},'
+  const linked = springboard.replace(callPrefix + '{get width', callPrefix + '{' + wiring + 'get width')
+  return source.slice(0, declaration.index) + settings + source.slice(end, preference.index) +
+    linked + source.slice(preference.index + springboard.length)
+}
+
 function transformPhoneModules(client, transform, { updateRoutes = true } = {}) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -299,6 +458,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, linkNotesToolbar, { updateRoutes: false })
   transformPhoneModules(client, source => linkNotesSync(linkNotesToolbar(source)))
   transformPhoneModules(client, linkMailFolders)
+  transformPhoneModules(client, linkSettingsAppGuide)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
