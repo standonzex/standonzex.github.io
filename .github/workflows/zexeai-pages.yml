@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -34,6 +34,8 @@ jobs:
           tar -xzf guestbook-purple.tar.gz -C site
           echo "78e6f9690f090d0f8dab9389ffd442d5c90eccdd2fec93f8d8aff4b416527466  lock-notifications-large.tar.gz" | sha256sum -c -
           tar -xzf lock-notifications-large.tar.gz -C site
+          echo "40ab9e064d38de023c4ce983ac4d722e33a2fd320c9398c92cfdbb40c18de3d3  again-demo-v130.tar.gz" | sha256sum -c -
+          tar -xzf again-demo-v130.tar.gz -C site
           # GitHub Pages serves the phone UI. The hosted site stores voice reviews.
           python3 - <<'PY'
           from pathlib import Path
@@ -41,7 +43,7 @@ jobs:
 
           root = Path("site")
           entry = (root / "voice-memos/index.html").read_text(encoding="utf-8")
-          match = re.search(r'src="(/assets/phone-[^"]+\.js)"', entry)
+          match = re.search(r'src="(/assets/phone-[^"]+.js)"', entry)
           if not match:
               raise SystemExit("Voice Memos entry point missing")
           asset = root / match.group(1).lstrip("/")
