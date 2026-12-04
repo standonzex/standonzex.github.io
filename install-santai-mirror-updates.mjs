@@ -38,10 +38,10 @@ function useSquareSantaiVideo(source) {
   }
 
   const [galleryItem, file, galleryPath] = gallery[0]
-  const [render, container, , video] = player[0]
+  const [render, container] = player[0]
   // Keep the catalog ID stable so existing view counts carry over.
   const videoPath = `path:${galleryPath}(${file}==="${originalSantaiClip}.mp4"?"${squareSantaiClip}.mp4":${file})`
-  const squareFrame = `if(${video}.id==="${originalSantaiClip}")${container}.style.aspectRatio="1";`
+  const squareFrame = `${container}.style.aspectRatio="1";`
   return source
     .replace(galleryItem, () => galleryItem.replace(`path:${galleryPath}(${file})`, videoPath))
     .replace(`poster:"${originalSantaiClip}.jpg"`, `poster:"${squareSantaiClip}.jpg"`)
