@@ -817,6 +817,9 @@ function createMailQuestion(root, english) {
       '.mq-form{display:flex;flex:1;flex-direction:column;min-height:0}.mq-body{overflow:auto;flex:1;background:#fff}',
       '.mq-line{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:43px;padding:7px 14px;border-bottom:1px solid #c9d0da;color:#4c5f79;font-size:14px}',
       '.mq-line strong{font-size:15px;color:#243244}.mq-line input{width:52%;min-width:5rem;text-align:right;color:#213349;border:0;background:#fff;padding:4px;font-size:16px}',
+      '.mq-line select{max-width:55%;background:#fff;color:#234570;border:1px solid #b7c4d6;border-radius:4px;padding:4px 6px;font-size:16px}',
+      '.mq-optin{display:flex;gap:8px;align-items:center;min-height:42px;margin:0 14px;font-size:14px;line-height:1.35;color:#273a54}',
+      '.mq-optin input{width:17px;height:17px;flex:none;accent-color:#4778b9}',
       '.mq-message{display:block;padding:11px 14px 0;color:#435771;font-size:14px;font-weight:700}',
       '.mq-message textarea{display:block;width:100%;min-height:114px;resize:vertical;margin-top:6px;border:1px solid #b7c4d6;border-radius:4px;padding:8px;color:#182538;background:#fff;font-size:16px;line-height:1.45}',
       '.mq-note,.mq-status{margin:9px 14px;font-size:13px;line-height:1.45;color:#4a5d76}.mq-status[data-error=true]{color:#922e32}.mq-status[data-success=true]{color:#28704e;font-weight:700}',
@@ -855,15 +858,36 @@ function createMailQuestion(root, english) {
     Object.assign(contact, { type: 'text', name: 'telegram', placeholder: '@username', maxLength: 33, autocomplete: 'off', spellcheck: false })
     contact.setAttribute('autocapitalize', 'none')
     contactRow.append(text('span', copy('Telegram · по желанию', 'Telegram · optional')), contact)
+    const topicRow = text('label', '', 'mq-line')
+    const topic = text('select')
+    topic.name = 'topic'
+    for (const [value, label] of [['', copy('Общий вопрос', 'General question')], ['santai', 'santAI'], ['again', 'agAIn'], ['pulp', 'PULP']]) {
+      const option = text('option', label)
+      option.value = value
+      topic.append(option)
+    }
+    topicRow.append(text('span', copy('Тема', 'Topic')), topic)
     const messageRow = text('label', '', 'mq-message')
     const message = text('textarea')
     Object.assign(message, { name: 'message', required: true, maxLength: 1000, rows: 5 })
     messageRow.append(text('span', copy('Твой вопрос', 'Your question')), message)
-    const hint = text('p', copy('Оставь свой @ник, если хочешь получить ответ в Telegram.', 'Leave your @username if you would like a reply on Telegram.'), 'mq-note')
+    const hint = text('p', copy('Оставь свой @ник для личного ответа в Telegram.', 'Leave your @username for a private reply on Telegram.'), 'mq-note')
+    const permissionRow = text('label', '', 'mq-optin')
+    const permission = text('input')
+    permission.type = 'checkbox'
+    permission.name = 'allowPublic'
+    permissionRow.append(permission, text('span', copy('Разрешаю показать вопрос и ответ в Mail', 'Allow my question and reply to appear in Mail')))
+    const nameRow = text('label', '', 'mq-line')
+    const name = text('input')
+    Object.assign(name, { type: 'text', name: 'publicName', maxLength: 32, placeholder: copy('Гость', 'Guest'), autocomplete: 'off' })
+    nameRow.append(text('span', copy('Имя для Mail · по желанию', 'Name in Mail · optional')), name)
+    const showName = () => { nameRow.hidden = !permission.checked }
+    permission.addEventListener('change', showName)
+    showName()
     const status = text('p', '', 'mq-status')
     status.setAttribute('role', 'status')
     status.setAttribute('aria-live', 'polite')
-    body.append(recipient, contactRow, messageRow, hint, status)
+    body.append(recipient, topicRow, contactRow, messageRow, hint, permissionRow, nameRow, status)
     form.append(bar, body)
     panel.append(form)
 
@@ -876,7 +900,8 @@ function createMailQuestion(root, english) {
         sent = false
         attempt = undefined
         form.reset()
-        recipient.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = false
+        recipient.hidden = topicRow.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = permissionRow.hidden = false
+        showName()
         close.textContent = copy('Отмена', 'Cancel')
         send.hidden = false
         status.textContent = ''
@@ -907,21 +932,25 @@ function createMailQuestion(root, english) {
         return
       }
 
-      const payload = JSON.stringify({message:question, telegram})
+      const fields = {
+        message: question, telegram, topic: topic.value, allowPublic: permission.checked,
+        name: permission.checked ? name.value.trim() : ''
+      }
+      const payload = JSON.stringify(fields)
       if (attempt?.payload !== payload) attempt = {payload, id:crypto.randomUUID().replaceAll('-', '')}
       sending = true
-      close.disabled = send.disabled = contact.disabled = message.disabled = true
+      close.disabled = send.disabled = topic.disabled = contact.disabled = message.disabled = permission.disabled = name.disabled = true
       status.textContent = copy('Отправляем…', 'Sending…')
       try {
         const response = await fetch('https://zexeai-guestbook.stsxyx.workers.dev/mail/questions', {
           method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({id:attempt.id, message:question, telegram}),
+          body: JSON.stringify({id:attempt.id, ...fields}),
           signal: AbortSignal.timeout(12000)
         })
         if (!response.ok || (await response.json()).ok !== true) throw new Error('Not accepted')
         sent = true
-        message.value = contact.value = ''
-        recipient.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = true
+        message.value = contact.value = name.value = ''
+        recipient.hidden = topicRow.hidden = contactRow.hidden = messageRow.hidden = hint.hidden = permissionRow.hidden = nameRow.hidden = true
         send.hidden = true
         close.textContent = copy('Готово', 'Done')
         status.dataset.success = 'true'
@@ -931,16 +960,17 @@ function createMailQuestion(root, english) {
         status.textContent = copy('Вопрос пока не отправлен. Попробуй ещё раз.', 'Your question has not been sent yet. Please try again.')
       } finally {
         sending = false
-        close.disabled = send.disabled = contact.disabled = message.disabled = false
+        close.disabled = send.disabled = topic.disabled = contact.disabled = message.disabled = permission.disabled = name.disabled = false
         if (sent) close.focus()
       }
     })
-    return {panel, close}
+    return {panel, close, topic, message}
   }
 
-  function open() {
+  function open(initialTopic = '') {
     composer ??= build()
     if (composer.panel.isConnected) return
+    if (!composer.message.value) composer.topic.value = initialTopic
     openingButton = document.activeElement
     covered = [...root.children].filter(element => !element.inert)
     for (const element of covered) element.inert = true
@@ -954,7 +984,7 @@ function createMailQuestion(root, english) {
     const chevron = text('span', '›')
     chevron.setAttribute('aria-hidden', 'true')
     entry.append(chevron)
-    entry.addEventListener('click', open)
+    entry.addEventListener('click', () => open())
     pane.prepend(entry)
     return pane
   }
@@ -962,6 +992,25 @@ function createMailQuestion(root, english) {
   return {open, withAction}
 }
 
+async function readPublishedMail(english) {
+  const request = await fetch('https://zexeai-guestbook.stsxyx.workers.dev/mail/threads', {
+    credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(7000)
+  })
+  if (!request.ok) throw new Error('The Mail feed could not be loaded.')
+  const { letters } = await request.json()
+  if (!Array.isArray(letters)) return []
+  return letters.filter(letter => typeof letter.id === 'string' && typeof letter.question === 'string' &&
+    typeof letter.answer === 'string' && letter.question.trim() && letter.answer.trim()
+  ).map(letter => {
+    const line = letter.question.trim().replace(/\s+/g, ' ')
+    const subject = line.length > 76 ? line.slice(0, 75).trimEnd() + '…' : line
+    return {
+      id: letter.id, topic: letter.topic,
+      sender: letter.sender?.trim() || (english ? 'Guest' : 'Гость'),
+      subject, question: letter.question, answer: letter.answer
+    }
+  })
+}
 
 function installMailQuestion(source) {
   if (source.includes('function createMailQuestion(')) return source
@@ -972,14 +1021,22 @@ function installMailQuestion(source) {
   let mail = source.slice(folders, end)
   const frame = mail.match(/var ([\w$]+)=[\w$]+\(\);return [\w$]+\(\1,[\w$]+\([\w$]+,\{style:"inApp"\}\)/)
   const action = 'mailFolders.list(setMailFolder)'
+  const folderState = mail.match(/\[mailFolder,setMailFolder\]=([\w$]+)\(\),mailThreads=\(\)=>mailFolder\(\)\?\.threads\?\?\[\],/)
   const toolbar = /get detail\(\)\{return [\w$]+\(\)!==void 0\},get status\(\)\{return [\w$]+\("Почта zexeAI","zexeAI Mail"\)\}/
-  if (!frame || !mail.includes(action) || !toolbar.test(mail)) throw new Error('Could not connect the Mail composer.')
+  if (!frame || !folderState || !mail.includes(action) || !toolbar.test(mail)) throw new Error('Could not connect the Mail composer.')
   const [entry, root] = frame
   mail = mail.replace(entry, () => entry.replace(
     ';return ', () => ';const mailQuestion=(' + createMailQuestion.toString() + ')(' + root + ',document.documentElement.lang==="en");return '
   ))
-  mail = mail.replace(action, () => 'mailQuestion.withAction(' + action + ')')
-    .replace(toolbar, original => original + ',onCompose:mailQuestion.open')
+  const [oldState, signal] = folderState
+  const publishedState = '[mailFolder,setMailFolder]=' + signal + '(),[publishedMail,setPublishedMail]=' + signal + '([]),' +
+    'mailFolderTopic=()=>{const name=mailFolder()?.name.toLowerCase();return ["santai","again","pulp"].includes(name)?name:""},' +
+    'refreshMailThreads=()=>(' + readPublishedMail.toString() + ')(document.documentElement.lang==="en").then(setPublishedMail).catch(()=>{}),' +
+    'openMailFolder=folder=>{setMailFolder(folder);refreshMailThreads()},' +
+    'mailThreads=()=>mailFolder()?[...publishedMail().filter(letter=>letter.topic===mailFolderTopic()),...mailFolder().threads]:[],'
+  mail = mail.replace(oldState, () => publishedState)
+    .replace(action, () => 'mailQuestion.withAction(mailFolders.list(openMailFolder))')
+    .replace(toolbar, original => original + ',onRefresh:refreshMailThreads,onCompose:()=>mailQuestion.open(mailFolderTopic())')
   return source.slice(0, folders) + mail + source.slice(end)
 }
 
