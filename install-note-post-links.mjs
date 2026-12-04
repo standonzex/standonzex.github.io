@@ -427,6 +427,108 @@ function linkSettingsAppGuide(source) {
     linked + source.slice(preference.index + springboard.length)
 }
 
+const settingsNotice = {
+  destination: 'settings-guide', icon: 'Settings', title: ['Настройки', 'Settings'],
+  message: ['Загляни в настройки, чтобы узнать, как устроен сайт.', 'Open Settings to see how the site works.'],
+  minutesAgo: 0
+}
+
+function renderSettingsNotice(notice, onOpen, isLeaving, effect) {
+  const english = document.documentElement.lang === 'en'
+  const list = document.createElement('ul')
+  list.setAttribute('aria-label', english ? 'Notifications' : 'Уведомления')
+  Object.assign(list.style, { margin: '0', padding: '0', listStyle: 'none', flexShrink: '0' })
+  const item = document.createElement('li')
+  const row = document.createElement('button')
+  row.type = 'button'
+  Object.assign(row.style, {
+    display: 'grid', gridTemplateColumns: '40px minmax(0, 1fr) auto', alignItems: 'center',
+    columnGap: '11px', width: '100%', minHeight: '60px', padding: '9px 10px 9px 11px',
+    borderBottom: '1px solid rgba(171, 200, 202, .22)', background: 'rgba(13, 31, 34, .76)',
+    color: '#fff', textAlign: 'left', textShadow: '0 -1px 1px #000a',
+    fontFamily: 'Helvetica Neue Local, Helvetica, Arial, sans-serif'
+  })
+  const icon = document.createElement('img')
+  icon.src = '/zexeai/approved-icons/settings.png'
+  icon.alt = ''
+  icon.draggable = false
+  icon.width = icon.height = 40
+  icon.style.borderRadius = '8px'
+  const text = document.createElement('span')
+  Object.assign(text.style, { display: 'grid', gap: '2px', fontSize: '16px', lineHeight: '1.18' })
+  const title = document.createElement('strong')
+  title.textContent = notice.title[Number(english)]
+  title.style.fontSize = '19px'
+  const message = document.createElement('span')
+  message.textContent = notice.message[Number(english)]
+  text.append(title, message)
+  const time = document.createElement('time')
+  const now = new Date()
+  time.dateTime = now.toISOString()
+  time.textContent = now.toLocaleTimeString(english ? 'en-US' : 'ru-RU', { hour: 'numeric', minute: '2-digit', hour12: false })
+  Object.assign(time.style, { alignSelf: 'start', fontSize: '13px', opacity: '.82', fontWeight: '600' })
+  row.append(icon, text, time)
+  row.addEventListener('click', () => { if (!isLeaving()) onOpen() })
+  effect(() => { row.disabled = isLeaving() })
+  item.append(row)
+  list.append(item)
+  return list
+}
+
+function linkLockSettingsNotice(source) {
+  if (!source.includes('com.nos4.preferences') || source.includes(settingsNotice.message[0])) return source
+  const settingsBundle = source.match(/([\w$]+)="com\.nos4\.preferences"/)?.[1]
+  const lockView = source.match(/return [\w$]+\(([\w$]+),\{get outSlides\(\)\{return ([\w$]+)\(\)\},get animation\(\)\{return [\w$]+\(\)\},onUnlock:([\w$]+)\}\)/)
+  if (!settingsBundle || !lockView) throw new Error('The simulated lock screen could not be identified.')
+  const [, lockComponent, outSlides, unlock] = lockView
+  const notice = JSON.stringify(settingsNotice)
+  const destination = JSON.stringify(settingsNotice.destination)
+  const handlerStart = source.lastIndexOf(',' + unlock + '=', lockView.index)
+  if (handlerStart < 0) throw new Error('The simulated unlock handler is missing.')
+  const handler = source.slice(handlerStart, lockView.index)
+  const nativeNotice = /(\[\{destination:"santai",icon:"ZexeSantAI",title:"santAI",message:)([\w$]+)\("Загляни в анонимный чат\.",/
+  const existing = source.match(nativeNotice)
+
+  if (existing) {
+    const route = handler.match(/([\w$]+)==="about"\?([\w$]+)\(([\w$]+)\):[\w$]+\.find\(/)
+    if (!route) throw new Error('The notification destination resolver is missing.')
+    const localized = values => existing[2] + '(' + values.map(value => JSON.stringify(value)).join(',') + ')'
+    const row = '{destination:' + destination + ',icon:"Settings",title:' + localized(settingsNotice.title) +
+      ',message:' + localized(settingsNotice.message) + ',minutesAgo:0}'
+    const wired = handler.replace(route[0], route[1] + '===' + destination + '?' + route[2] +
+      '(' + settingsBundle + '):' + route[0])
+    return (source.slice(0, handlerStart) + wired + source.slice(lockView.index))
+      .replace(nativeNotice, match => '[' + row + ',' + match.slice(1))
+  }
+
+  // The hosted copy has the older lock screen without a notification list.
+  // Insert one row and reuse its normal unlock sequence when the row is tapped.
+  const beforeHandler = source.slice(Math.max(0, handlerStart - 4500), handlerStart)
+  const lookup = beforeHandler.match(/=>\{const [\w$]+=([\w$]+)\([\w$]+\);[\w$]+&&\(/)?.[1]
+  const launch = source.slice(lockView.index, lockView.index + 800).match(/onLaunch:([\w$]+),onFolderLaunch:/)?.[1]
+  const handoff = handler.match(/([\w$]+)\([\w$]+\.appLaunchHandoff,\(\)=>\{/)
+  const lockStart = source.lastIndexOf(lockComponent + '=', handlerStart)
+  const lockEnd = source.indexOf(';var ', lockStart)
+  const lock = source.slice(lockStart, lockEnd)
+  const props = lock.match(/^[\w$]+=([\w$]+)=>\{/)?.[1]
+  const sound = lock.match(/([\w$]+\([\w$]+\.unlock,[\w$]+\.unlockSoundVolume\)),[\w$]+\.onUnlock\(\);return/)?.[1]
+  const placement = lock.match(/,([\w$]+)=([\w$]+)\.nextSibling,[\w$]+=\1\.nextSibling;return /)
+  const effect = lock.match(/,([\w$]+)\([\w$]+=>\{var [\w$]+=[\w$]+\([\w$]+\(\)\),[\w$]+=\x60\$\{[\w$]+\/[\w$]+\.lockGradientDivisor/)?.[1]
+  if (!lookup || !launch || !handoff || lockStart < 0 || lockEnd < 0 || !props || !sound || !placement || !effect) {
+    throw new Error('The hosted lock screen layout could not be identified.')
+  }
+  const insert = placement[0].replace(';return ', ';' + placement[1] + '.before((' + renderSettingsNotice.toString() +
+    ')(' + notice + ',()=>{' + sound + ',' + props + '.onUnlock(' + destination + ')},()=>'+
+    props + '.outSlides!==0,' + effect + '));return ')
+  const wired = handler
+    .replace('='+ '()=>{', '=noticeDestination=>{if(' + outSlides + '()!==0)return;const settingsApp=noticeDestination===' +
+      destination + '?' + lookup + '(' + settingsBundle + '):void 0;')
+    .replace(handoff[0], 'settingsApp&&' + launch + '(settingsApp,!1),' + handoff[0])
+  if (!wired.includes('const settingsApp=')) throw new Error('The hosted unlock destination could not be added.')
+  return source.slice(0, lockStart) + lock.replace(placement[0], insert) +
+    source.slice(lockEnd, handlerStart) + wired + source.slice(lockView.index)
+}
+
 function transformPhoneModules(client, transform, { updateRoutes = true } = {}) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -483,6 +585,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, source => linkNotesSync(linkNotesToolbar(source)))
   transformPhoneModules(client, linkMailFolders)
   transformPhoneModules(client, linkSettingsAppGuide)
+  transformPhoneModules(client, linkLockSettingsNotice)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
