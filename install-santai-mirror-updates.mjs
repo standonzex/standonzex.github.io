@@ -604,11 +604,11 @@ const mirrorCopyEdits = [
   ],
   [
     'В почте можно почитать примеры переписки со мной. Общие вопросы лежат отдельно, а у PULP, agAIn и santAI есть свои папки с письмами.',
-    'Примеры переписки обо мне и проектах. Выбери любой почтовый сервис, чтобы открыть готовые письма zexeAI.'
+    'Здесь я отвечаю на вопросы о себе, сайте и проектах. В каждой папке — своя тема.'
   ],
   [
     'Read sample exchanges with me. There’s a folder for general questions and one each for PULP, agAIn, and santAI.',
-    'Read sample exchanges about me and my projects. Choose any mail provider to open the sample letters from zexeAI.'
+    'Find my answers to questions about me, the site, and my projects. Each folder covers a different topic.'
   ],
   [
     'Здесь можно записать голосовой отзыв. В списке записей можно послушать опубликованные отзывы.',
@@ -786,6 +786,14 @@ function installNoteCopyMigration(source) {
     .replace(store, '(' + saved + '!==' + current + '||!')
 }
 
+function updateMailAccountSubtitle(source) {
+  const subtitle = /(\b[\w$]+\([\w$]+,\(\)=>[\w$]+\("Почта zexeAI","zexeAI Mail"\)\),[\w$]+\([\w$]+,\(\)=>[\w$]+\()"Общие вопросы","General questions"(\)\))/g
+  const matches = [...source.matchAll(subtitle)]
+  if (matches.length === 0 && source.includes('"Вопросы и ответы","Questions & Answers"')) return source
+  if (matches.length !== 1) throw new Error('Could not identify the Mail account subtitle.')
+  return source.replace(subtitle, (_, before, after) => before + '"Вопросы и ответы","Questions & Answers"' + after)
+}
+
 function updateMirrorCopy(source) {
   if (!source.includes('function buildPortfolioAppGuide(')) return source
   for (const [previous, next] of mirrorCopyEdits) {
@@ -795,7 +803,7 @@ function updateMirrorCopy(source) {
     }
     source = source.replace(previous, () => next)
   }
-  return installNoteCopyMigration(addAgAInVideoDescriptions(source))
+  return installNoteCopyMigration(addAgAInVideoDescriptions(updateMailAccountSubtitle(source)))
 }
 
 export function installMirrorCopy(client) {
