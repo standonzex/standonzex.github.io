@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -21,13 +22,8 @@ function bindTelegramNotePostLink(button, getNote, effect) {
   })
 }
 
-export function installNotePostLinks(client) {
-  const home = readFileSync(join(client, 'index.html'), 'utf8')
-  const entry = home.match(/src="(\/assets\/phone-[\w-]+\.js)"/)?.[1]
-  if (!entry) throw new Error('Compiled phone entry point is missing.')
-  const source = readFileSync(join(client, entry), 'utf8')
-  if (!source.includes('zexeai-telegram-') || source.includes('bindTelegramNotePostLink')) return
-
+function linkNotesToolbar(source) {
+  if (!source.includes('zexeai-telegram-') || source.includes('bindTelegramNotePostLink')) return source
   // The published phone UI is a compiled bundle. Identify the mail button by
   // its Notes neighbors, and use the editor's own reactive note and effect.
   const mailIcon = /\b[\w$]+\(([\w$]+),[\w$]+\([\w$]+,\{name:"email"\}\)\)/g
@@ -44,10 +40,56 @@ export function installNotePostLinks(client) {
 
   const { end, button, props, effect } = toolbar[0]
   const binding = `,(${bindTelegramNotePostLink.toString()})(${button}, () => ${props}.note, ${effect})`
-  const patched = source.slice(0, end) + binding + source.slice(end)
-  // Vite’s lazy chunks import the phone entry by its compiled filename.
-  // Keep that module URL shared so the app mounts once.
-  writeFileSync(join(client, entry), patched)
+  return source.slice(0, end) + binding + source.slice(end)
+}
+
+export function installNotePostLinks(client) {
+  const home = readFileSync(join(client, 'index.html'), 'utf8')
+  const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
+  if (!entry) throw new Error('Compiled phone entry point is missing.')
+
+  // The desktop scene can load another copy of the phone bundle. Follow the
+  // emitted local imports and rename changed files together to preserve cycles.
+  const reference = /"(\.\/|assets\/)([\w.-]+\.js)"/g
+  const assets = join(client, 'assets')
+  const modules = new Map()
+  const pending = [entry]
+  while (pending.length) {
+    const name = pending.pop()
+    if (modules.has(name)) continue
+    const source = readFileSync(join(assets, name), 'utf8')
+    const dependencies = [...source.matchAll(reference)].map(match => match[2])
+      .filter(file => existsSync(join(assets, file)))
+    modules.set(name, { source, updated: linkNotesToolbar(source), dependencies })
+    pending.push(...dependencies)
+  }
+  const changed = new Set([...modules].filter(([, module]) => module.source !== module.updated).map(([name]) => name))
+  if (!changed.size) return
+  for (let size = 0; size !== changed.size;) {
+    size = changed.size
+    for (const [name, module] of modules) {
+      if (module.dependencies.some(file => changed.has(file))) changed.add(name)
+    }
+  }
+  const hash = createHash('sha256')
+  for (const name of [...changed].sort()) hash.update(name).update(modules.get(name).updated)
+  const suffix = '-' + hash.digest('hex').slice(0, 12) + '.js'
+  const renamed = new Map([...changed].map(name => [name, name.replace(/\.js$/, suffix)]))
+  for (const [name, output] of renamed) {
+    const linked = modules.get(name).updated.replace(reference, (original, prefix, file) =>
+      renamed.has(file) ? '"' + prefix + renamed.get(file) + '"' : original
+    )
+    writeFileSync(join(assets, output), linked)
+  }
+  for (const file of readdirSync(client, { recursive: true, withFileTypes: true })) {
+    if (!file.isFile() || !file.name.endsWith('.html')) continue
+    const path = join(file.parentPath, file.name)
+    const html = readFileSync(path, 'utf8')
+    const updated = html.replace(/(["'])\/assets\/([\w.-]+\.js)\1/g, (original, quote, name) =>
+      renamed.has(name) ? quote + '/assets/' + renamed.get(name) + quote : original
+    )
+    if (updated !== html) writeFileSync(path, updated)
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
