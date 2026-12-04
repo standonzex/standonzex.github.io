@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v2.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -96,9 +96,9 @@ jobs:
           test -s site/mirror-analytics.js
       - name: Add source and in-phone project statistics
         run: |
-          echo "bb6b9460f4e0ad40c552c3ac13594ebc856cfad4520d80b76e0a5097e6c55e50  mirror-attribution.tar.gz" | sha256sum -c -
+          echo "309f2b62e69ae0febcdb9d025e3dd981edb561449aa23c085067b3cebe0b0b72  mirror-attribution-v2.tar.gz" | sha256sum -c -
           mkdir attribution
-          tar -xzf mirror-attribution.tar.gz -C attribution
+          tar -xzf mirror-attribution-v2.tar.gz -C attribution
           python3 attribution/patch-phone.py site
           rm attribution/patch-phone.py
           cp -R attribution/. site/
