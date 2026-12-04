@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -107,9 +107,12 @@ jobs:
         run: node install-note-post-links.mjs site
       - name: Publish the square santAI clip and home unlock
         run: node install-santai-mirror-updates.mjs site
+      - name: Add retro video covers and the PULP title
+        run: node install-video-covers.mjs site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
           retention-days: 1
       - id: deployment
         uses: actions/deploy-pages@v4
+
