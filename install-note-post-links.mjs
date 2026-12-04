@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -115,57 +115,136 @@ function linkNotesToolbar(source) {
   return source.slice(0, end) + binding + source.slice(end)
 }
 
-function restoreHomeUnlock(source) {
-  const replyLabel = '("Сдвинь, чтобы ответить","slide to reply")'
-  if (!source.includes(replyLabel)) return source
-
-  // The lock notifications pass an explicit destination. The slider should
-  // run the same unlock animation without launching a notification's app.
-  const keyboard = [...source.matchAll(/onKeyboardActivate:\(\)=>\s*([\w$]+)\("santai"\)/g)]
-  if (keyboard.length !== 1) throw new Error('The lock slider keyboard action could not be identified.')
-  const [keyboardAction, open] = keyboard[0]
-  const pointerAction = `{${open}("santai");return}`
-  if (source.split(pointerAction).length !== 2 || source.split(replyLabel).length !== 2) {
-    throw new Error('The lock slider swipe action or label could not be identified.')
+function buildMailFolders(original, english) {
+  const copy = (russian, translated) => english ? translated : russian
+  const link = (slug, name) => ({ href: (english ? '/en' : '') + '/projects/' + slug + '/', label: copy('Открыть ', 'Open ') + name })
+  const mail = (sender, subject, question, answer, project) => ({
+    sender: copy(...sender), subject: copy(...subject), question: copy(...question),
+    answer: copy(...answer), link: project && link(...project)
+  })
+  const bots = { pulpnews_bot: 'pulp', again_app: 'again', secretsantai_bot: 'santai' }
+  const projectId = thread => {
+    const href = thread.link?.href ?? ''
+    const project = href.match(/\/projects\/(pulp|again|santai)\b/)?.[1]
+    const bot = href.match(/^https:\/\/t\.me\/([\w]+)(?:[?#]|$)/i)?.[1]
+    return project ?? bots[bot?.toLowerCase()]
   }
-
-  return source
-    .replace(pointerAction, `{${open}();return}`)
-    .replace(keyboardAction, `onKeyboardActivate:()=>${open}()`)
-    .replace(replyLabel, '("Разблокировать","slide to unlock")')
+  const projectThreads = slug => original.filter(thread => projectId(thread) === slug)
+  const folders = [
+    {
+      name: copy('Общие вопросы', 'General questions'), back: copy('Общие', 'General'),
+      threads: [...original.filter(thread => !projectId(thread)),
+        mail(['Кира', 'Kira'],
+          ['Почему сайт выглядит как старый айфон?', 'Why does the site look like an old iPhone?'],
+          ['Увидела иконки «Заметок» и «Почты» и зависла. Ты специально сделала сайт как телефон?', 'I got distracted by the Notes and Mail icons. Did you design the site to work like a phone on purpose?'],
+          ['Да, мне хотелось, чтобы проекты можно было открывать как приложения. А ещё я скучала по объёмным иконкам и по тому, как ощущались старые телефоны.', 'Yes, I wanted people to open the projects like apps. I also missed the raised icons and the look and feel of old phones.'])]
+    },
+    {
+      name: 'PULP', back: 'PULP',
+      threads: [
+        mail(['Маша', 'Masha'],
+          ['Что печатает шредер?', 'What does the shredder print?'],
+          ['Привет! Я отправила газету в шредер и получила чек. Что на нём и почему ты решила сделать именно чек?', 'Hi! I fed the newspaper into the shredder and got a receipt. What is on it, and why did you make it a receipt?'],
+          ['Привет, Маша! Чек остаётся на память о том, что ты отправила в шредер. Мне хотелось, чтобы у этого действия был ощутимый результат. Поэтому в демо можно самой взять газету и увидеть, как из машинки появляется чек.', 'Hi Masha! The receipt is a keepsake for what you put through the shredder. I wanted that action to have a tangible result, so you can pick up the newspaper yourself and watch the receipt come out.'], ['pulp', 'PULP']),
+        ...projectThreads('pulp')
+      ]
+    },
+    {
+      name: 'agAIn', back: 'agAIn',
+      threads: [
+        ...projectThreads('again'),
+        mail(['Саша', 'Sasha'],
+          ['Можно попробовать без своего канала?', 'Can I try it without using my own channel?'],
+          ['Хочу посмотреть, как работает восстановление фото, но свой канал пока подключать не готов. Есть где попробовать?', "I'd like to see how photo recovery works, but I'm not ready to connect my own channel. Is there somewhere I can try it?"],
+          ['Да, для этого я сделала демо на постах zexeAI. Там можно собрать резерв и пройти восстановление фотографии прямо на сайте, без подключения своего канала.', 'Yes, I built a demo using zexeAI posts. You can make a backup and step through photo recovery on the site without connecting your own channel.'], ['again', 'agAIn'])
+      ]
+    },
+    {
+      name: 'santAI', back: 'santAI',
+      threads: [
+        ...projectThreads('santai'),
+        mail(['Лена', 'Lena'],
+          ['Как спросить про подарок и не раскрыться?', 'How do I ask about a gift without giving myself away?'],
+          ['Мне выпал человек, которого я плохо знаю. Можно спросить, что ему нравится, чтобы он не узнал, кто его Санта?', "I drew someone I barely know. Can I ask what they like without them finding out who's their Santa?"],
+          ['Да, можно написать получателю через анонимный чат. Я добавила его именно для таких случаев. Можно уточнить вкусы или размер и всё равно сохранить сюрприз.', 'Yes, you can message your recipient through the anonymous chat. I added it for exactly this situation, so you can ask about tastes or sizes and still keep the surprise.'], ['santai', 'santAI'])
+      ]
+    }
+  ]
+  const heading = name => {
+    const label = document.createElement('p')
+    label.className = 'mail-thread-section-label mail-thread-inbox-label'
+    label.textContent = name
+    return label
+  }
+  const list = open => {
+    const pane = document.createElement('div')
+    for (const folder of folders) {
+      const row = document.createElement('button')
+      row.type = 'button'
+      row.className = 'flex w-full items-center bg-white text-left'
+      Object.assign(row.style, {
+        minHeight: '46px', padding: '0 14px', gap: '10px',
+        borderBottom: '1px solid #c6cdd5', fontSize: '17px', fontWeight: '700'
+      })
+      const icon = document.createElement('img')
+      icon.src = folder === folders[0] ? '/mail-icons/inmbox.png' : '/mail-icons/mailbox.png'
+      icon.alt = ''
+      icon.width = 22
+      const title = document.createElement('span')
+      title.textContent = folder.name
+      const chevron = document.createElement('span')
+      chevron.textContent = '›'
+      chevron.setAttribute('aria-hidden', 'true')
+      Object.assign(chevron.style, { marginLeft: 'auto', color: '#6e7a8b', fontSize: '23px' })
+      row.append(icon, title, chevron)
+      row.addEventListener('click', () => open(folder))
+      pane.append(row)
+    }
+    return pane
+  }
+  return { title: copy('Папки', 'Mailboxes'), of: copy('из', 'of'), heading, list }
 }
 
-const originalSantaiClip = 'santai-winter-ipod-ru'
-const squareSantaiClip = 'santai-winter-ipod-square-ru'
+function linkMailFolders(source) {
+  if (!source.includes('title:"Welcome to Mail"') || source.includes('buildMailFolders')) return source
+  const welcome = source.indexOf('title:"Welcome to Mail"')
+  const setup = source.lastIndexOf('class="mail-threads', welcome)
+  const end = source.indexOf('statusBarHeight:24,titleBarHeight:60,directionsBarHeight:', welcome)
+  if (setup < 0 || end < 0) throw new Error('The compiled Mail app could not be identified.')
+  let mail = source.slice(setup, end)
 
-function useSquareSantaiVideo(source) {
-  if (!source.includes(`file:"${originalSantaiClip}.mp4"`)) return source
-
-  const gallery = [...source.matchAll(/id:([\w$]+)\.slice\(0,\1\.lastIndexOf\("\."\)\),mediaType:[\w$]+===void 0\?"image":"video",path:([\w$]+)\(\1\)/g)]
-  const template = source.match(/([\w$]+)=[\w$]+\("<div class=portfolio-videos-player>"\)/)
-  const player = [...source.matchAll(/var ([\w$]+)=([\w$]+)\(\);return [\w$]+\(\1,[\w$]+\([\w$]+,\{asset:([\w$]+),assets:[\w$]+,get autoplay\(\)\{/g)]
-    .filter(match => match[2] === template?.[1])
-  if (gallery.length !== 1 || player.length !== 1) {
-    throw new Error('The santAI video path or player could not be identified.')
+  function replace(pattern, replacement) {
+    if (!pattern.test(mail)) throw new Error('The compiled Mail app no longer matches ' + pattern)
+    mail = mail.replace(pattern, replacement)
   }
 
-  const [galleryItem, file, galleryPath] = gallery[0]
-  const [render, container, , video] = player[0]
-  // Keep the catalog ID stable so existing view counts carry over.
-  const videoPath = `path:${galleryPath}(${file}==="${originalSantaiClip}.mp4"?"${squareSantaiClip}.mp4":${file})`
-  const squareFrame = `if(${video}.id==="${originalSantaiClip}")${container}.style.aspectRatio="1";`
-  return source
-    .replace(galleryItem, () => galleryItem.replace(`path:${galleryPath}(${file})`, videoPath))
-    .replace(`poster:"${originalSantaiClip}.jpg"`, `poster:"${squareSantaiClip}.jpg"`)
-    .replace(render, () => render.replace(';return ', `;${squareFrame}return `))
+  replace(/Примеры переписки о проектах/, 'Общие вопросы')
+  mail = mail.replace('Sample correspondence about the projects', 'General questions')
+  replace(
+    /(\b([\w$]+)\(new Set\),)([\w$]+)=\(\)=>([\w$]+)\.threads\.findIndex/,
+    (_, start, signal, index, props) => start +
+      'mailFolders=(' + buildMailFolders.toString() + ')(' + props + '.threads,document.documentElement.lang==="en"),' +
+      '[mailFolder,setMailFolder]=' + signal + '(),mailThreads=()=>mailFolder()?.threads??[],' + index + '=()=>' + props + '.threads.findIndex'
+  )
+  const app = mail.indexOf('mailThreads=()=>')
+  mail = mail.slice(0, app) + mail.slice(app).replace(/\b[\w$]+\.threads\b/g, 'mailThreads()')
+
+  replace(
+    /(},get children\(\)\{return\[c\([\w$]+,\{)get title\(\)\{return [^\n]+?\},get back\(\)\{return [^\n]+?\},get stepping\(\)\{return ([\w$]+)\(\)!==void 0\},onBack:\(\)=>([\w$]+)\(void 0\),get onUp/,
+    (_, start, selected, select) => start +
+      'get title(){return ' + selected + '()?String(mailThreads().indexOf(' + selected + '())+1)+" "+mailFolders.of+" "+mailThreads().length:(mailFolder()?.name??mailFolders.title)},' +
+      'get back(){return ' + selected + '()?mailFolder()?.back:mailFolder()?mailFolders.title:void 0},get stepping(){return ' + selected + '()!==void 0},' +
+      'onBack:()=>' + selected + '()?' + select + '(void 0):setMailFolder(void 0),get onUp'
+  )
+  replace(
+    /(keyed:!0,get fallback\(\)\{return c\([\w$]+,\{class:"h-full w-full",get children\(\)\{)return\[[^\n]+?,(c\([\w$]+,\{get each\(\)\{return mailThreads\(\)\},children:[^\n]+?\}\)\])(\}\}\)\},children:)/,
+    (_, start, rows, rest) => start + 'return mailFolder()?[mailFolders.heading(mailFolder().name),' +
+      rows + ':mailFolders.list(setMailFolder)' + rest
+  )
+  return source.slice(0, setup) + mail + source.slice(end)
 }
 
-export function installNotePostLinks(client) {
-  const gallery = join(client, 'zexeai', 'gallery')
-  for (const extension of ['mp4', 'jpg']) {
-    const name = squareSantaiClip + '.' + extension
-    copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
-  }
+function transformPhoneModules(client, transform, { updateRoutes = true } = {}) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
   if (!entry) throw new Error('Compiled phone entry point is missing.')
@@ -182,7 +261,7 @@ export function installNotePostLinks(client) {
     const source = readFileSync(join(assets, name), 'utf8')
     const dependencies = [...source.matchAll(reference)].map(match => match[2])
       .filter(file => existsSync(join(assets, file)))
-    modules.set(name, { source, updated: useSquareSantaiVideo(restoreHomeUnlock(linkNotesSync(linkNotesToolbar(source)))), dependencies })
+    modules.set(name, { source, updated: transform(source), dependencies })
     pending.push(...dependencies)
   }
   const changed = new Set([...modules].filter(([, module]) => module.source !== module.updated).map(([name]) => name))
@@ -203,6 +282,7 @@ export function installNotePostLinks(client) {
     )
     writeFileSync(join(assets, output), linked)
   }
+  if (!updateRoutes) return
   for (const file of readdirSync(client, { recursive: true, withFileTypes: true })) {
     if (!file.isFile() || !file.name.endsWith('.html')) continue
     const path = join(file.parentPath, file.name)
@@ -212,6 +292,13 @@ export function installNotePostLinks(client) {
     )
     if (updated !== html) writeFileSync(path, updated)
   }
+}
+
+export function installNotePostLinks(client) {
+  // Keep the previously published graph available to browsers with cached HTML.
+  transformPhoneModules(client, linkNotesToolbar, { updateRoutes: false })
+  transformPhoneModules(client, source => linkNotesSync(linkNotesToolbar(source)))
+  transformPhoneModules(client, linkMailFolders)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
