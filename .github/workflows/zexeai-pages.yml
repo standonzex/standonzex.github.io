@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -30,6 +30,9 @@ jobs:
           tar -xzf mirror-localization.tar.gz -C site
           echo "00c51ad8f493dd36162957fad141fe4e1c2296c511c601373dd8071918dd4c97  guestbook-notifications.tar.gz" | sha256sum -c -
           tar -xzf guestbook-notifications.tar.gz -C site
+          echo "94b3ba40f53e07782c2f6be997a46b2668c3f8561a4c962943d4966e202e1ef7  guestbook-purple.tar.gz" | sha256sum -c -
+          tar -xzf guestbook-purple.tar.gz -C site
+          test -s site/guestbook/purple/purple.css
           for route in index.html about/index.html guestbook/index.html projects/{santai,again,pulp}/index.html; do
             test -s "site/$route"
             test -s "site/en/$route"
