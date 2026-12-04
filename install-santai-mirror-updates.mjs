@@ -702,22 +702,7 @@ Friends in different countries can join one game and choose their own interface 
     'um=e=>or(e)?"zexeai.com":e',
     'um=e=>or(e)?window.location.host:e'
   ],
-  [
-    `    return existing.map(section => section.id === 'apps'
-      ? { ...section, rows }
-      : section)`,
-    `    return existing.map(section => {
-      if (section.id === 'apps') return { ...section, rows }
-      if (section.id !== 'usage') return section
-      return {
-        ...section,
-        footnote: copy(
-          'Wi-Fi, оператор и геолокация работают внутри виртуального телефона на сайте.',
-          'Wi-Fi, carrier, and location apply to the virtual phone on this site.'
-        )
-      }
-    })`
-  ]
+
 ]
 
 const annotatedVideos = {
@@ -1040,6 +1025,18 @@ function installMailQuestion(source) {
   return source.slice(0, folders) + mail + source.slice(end)
 }
 
+function addVirtualPhoneFootnote(source) {
+  const message = 'Wi-Fi, оператор и геолокация работают внутри виртуального телефона на сайте.'
+  if (source.includes(message)) return source
+  const row = 'return { ...section, header, rows: section.id === \'apps\' ? rows : section.rows }'
+  const marker = source.indexOf(row)
+  if (marker < 0) throw new Error('Could not identify the Settings group header.')
+  const translated = 'Wi-Fi, carrier, and location apply to the virtual phone on this site.'
+  return source.replace(row, () => row.slice(0, -2) +
+    ', ...(section.id === "usage" && { footnote: copy(' +
+    [message, translated].map(value => JSON.stringify(value)).join(',') + ') }) }')
+}
+
 function updateMirrorCopy(source) {
   if (!source.includes('function buildPortfolioAppGuide(')) return source
   for (const [previous, next] of mirrorCopyEdits) {
@@ -1049,7 +1046,7 @@ function updateMirrorCopy(source) {
     }
     source = source.replace(previous, () => next)
   }
-  return installMailQuestion(installNoteCopyMigration(addAgAInVideoDescriptions(updateMailAccountSubtitle(source))))
+  return installMailQuestion(installNoteCopyMigration(addAgAInVideoDescriptions(updateMailAccountSubtitle(addVirtualPhoneFootnote(source)))))
 }
 
 export function installMirrorCopy(client) {
