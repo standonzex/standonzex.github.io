@@ -28,10 +28,13 @@ jobs:
           tar -xzf zexeai-pages.tar.gz -C site
           echo "8337076b6adc6b729431c119503386303878982d32e988ee0b747b82d3073092  mirror-localization.tar.gz" | sha256sum -c -
           tar -xzf mirror-localization.tar.gz -C site
+          echo "cb9cb04e9b34d19ca93040adb96b6040430fd7fdf94692c219e053250ca4b32d  guestbook-live.tar.gz" | sha256sum -c -
+          tar -xzf guestbook-live.tar.gz -C site
           for route in index.html about/index.html guestbook/index.html projects/{santai,again,pulp}/index.html; do
             test -s "site/$route"
             test -s "site/en/$route"
           done
+          test -s site/guestbook/live.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
