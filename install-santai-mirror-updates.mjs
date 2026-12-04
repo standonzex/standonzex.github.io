@@ -50,6 +50,74 @@ function useSquareSantaiVideo(source) {
 
 const milestones = [
   {
+    "date": "2026-12-04",
+    "kind": "press",
+    "title": [
+      "santAI на DTF",
+      "santAI on DTF"
+    ],
+    "summary": [
+      "В разделе «Инди» вышел пост о Тайном Санте с анонимными вопросами к получателю подарка.",
+      "DTF’s Indie section published a post about Secret Santa and anonymous questions for gift recipients."
+    ],
+    "links": [
+      {
+        "url": "https://dtf.ru/indie/5453634-taynyy-santa-v-telegram-s-anonimnymi-voprosami",
+        "label": [
+          "Открыть пост на DTF",
+          "Read the DTF post"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "kind": "press",
+    "title": [
+      "agAIn на DTF",
+      "agAIn on DTF"
+    ],
+    "summary": [
+      "В разделе «Софт» вышел пост о резервном копировании и повторной публикации постов в Telegram.",
+      "DTF’s Software section published a post about backing up and republishing Telegram posts."
+    ],
+    "links": [
+      {
+        "url": "https://dtf.ru/software/5453638-rezervnoe-kopirovanie-postov-v-telegram-s-pomoshchyu-again",
+        "label": [
+          "Открыть пост на DTF",
+          "Read the DTF post"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "kind": "submission",
+    "title": [
+      "Заявка PULP в just1more",
+      "PULP submitted to just1more"
+    ],
+    "summary": [
+      "Каталог just1more подтвердил получение браузерной демоверсии PULP на проверку.",
+      "just1more confirmed receipt of the PULP browser demo for review."
+    ],
+    "links": []
+  },
+  {
+    "date": "2026-12-04",
+    "kind": "submission",
+    "title": [
+      "Заявка PULP в Rando.gg",
+      "PULP submitted to Rando.gg"
+    ],
+    "summary": [
+      "Каталог Rando.gg поставил демоверсию PULP в очередь на проверку.",
+      "Rando.gg queued the PULP demo for review."
+    ],
+    "links": []
+  },
+  {
     "date": "2026-12-03",
     "kind": "listing",
     "title": [
@@ -136,6 +204,27 @@ const milestones = [
         "label": [
           "Пост о заявках",
           "Read the submission update"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-03",
+    "kind": "listing",
+    "title": [
+      "agAIn в каталоге Talira",
+      "agAIn listed on Talira"
+    ],
+    "summary": [
+      "В разделе Telegram-инструментов Talira появилась карточка agAIn.",
+      "A public listing for agAIn went live in Talira’s Telegram tools directory."
+    ],
+    "links": [
+      {
+        "url": "https://talira.ai/ecosystems/telegram#ext-z7hp2xtt",
+        "label": [
+          "Открыть карточку agAIn",
+          "Open the agAIn listing"
         ]
       }
     ]
