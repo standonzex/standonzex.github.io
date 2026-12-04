@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 function bindTelegramNotePostLink(button, getNote, effect) {
@@ -46,16 +45,9 @@ export function installNotePostLinks(client) {
   const { end, button, props, effect } = toolbar[0]
   const binding = `,(${bindTelegramNotePostLink.toString()})(${button}, () => ${props}.note, ${effect})`
   const patched = source.slice(0, end) + binding + source.slice(end)
-  const digest = createHash('sha256').update(patched).digest('hex').slice(0, 12)
-  const nextEntry = dirname(entry) + '/phone-' + digest + '.js'
-  writeFileSync(join(client, nextEntry), patched)
-
-  for (const file of readdirSync(client, { recursive: true, withFileTypes: true })) {
-    if (!file.isFile() || !file.name.endsWith('.html')) continue
-    const path = join(file.parentPath, file.name)
-    const html = readFileSync(path, 'utf8')
-    if (html.includes(entry)) writeFileSync(path, html.replaceAll(entry, nextEntry))
-  }
+  // Vite’s lazy chunks import the phone entry by its compiled filename.
+  // Keep that module URL shared so the app mounts once.
+  writeFileSync(join(client, entry), patched)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
