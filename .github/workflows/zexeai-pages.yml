@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v2.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [install-note-post-links.mjs, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v2.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -103,6 +103,8 @@ jobs:
           rm attribution/patch-phone.py
           cp -R attribution/. site/
           test -s site/mirror-attribution.js
+      - name: Link the Notes envelope to the original post
+        run: node install-note-post-links.mjs site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
