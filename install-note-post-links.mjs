@@ -338,14 +338,13 @@ function buildPortfolioAppGuide(findApp, english, iconUrl) {
     apps: copy('Путеводитель по приложениям', 'App Guide')
   }
 
-  function sections(existing, isRoot, accessory) {
-    if (!isRoot) return existing
+  function sections(original, isRoot, accessory) {
+    if (!isRoot) return original
+    const existing = original.map(section => ({ ...section, header: headers[section.id] ?? section.header }))
     const rows = entries.map(({ id, title, icon }) => ({ id, title, icon, accessory, destination: id }))
-    return existing.map(section => {
-      const header = headers[section.id]
-      if (!header) return section
-      return { ...section, header, rows: section.id === 'apps' ? rows : section.rows }
-    })
+    return existing.map(section => section.id === 'apps'
+      ? { ...section, rows }
+      : section)
   }
 
   function render(id, open, makeButton) {
