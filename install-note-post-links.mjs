@@ -332,13 +332,20 @@ function buildPortfolioAppGuide(findApp, english, iconUrl) {
   })
   const entries = [projects, ...projectEntries, ...apps]
   const byId = new Map(entries.map(app => [app.id, app]))
+  const headers = {
+    usage: copy('Основные настройки', 'Basic Settings'),
+    display: copy('Дисплей и звук', 'Display & Sound'),
+    apps: copy('Путеводитель по приложениям', 'App Guide')
+  }
 
   function sections(existing, isRoot, accessory) {
     if (!isRoot) return existing
     const rows = entries.map(({ id, title, icon }) => ({ id, title, icon, accessory, destination: id }))
-    return existing.map(section => section.id === 'apps'
-      ? { ...section, rows }
-      : section)
+    return existing.map(section => {
+      const header = headers[section.id]
+      if (!header) return section
+      return { ...section, header, rows: section.id === 'apps' ? rows : section.rows }
+    })
   }
 
   function render(id, open, makeButton) {
