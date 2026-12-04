@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -115,7 +115,57 @@ function linkNotesToolbar(source) {
   return source.slice(0, end) + binding + source.slice(end)
 }
 
+function restoreHomeUnlock(source) {
+  const replyLabel = '("Сдвинь, чтобы ответить","slide to reply")'
+  if (!source.includes(replyLabel)) return source
+
+  // The lock notifications pass an explicit destination. The slider should
+  // run the same unlock animation without launching a notification's app.
+  const keyboard = [...source.matchAll(/onKeyboardActivate:\(\)=>\s*([\w$]+)\("santai"\)/g)]
+  if (keyboard.length !== 1) throw new Error('The lock slider keyboard action could not be identified.')
+  const [keyboardAction, open] = keyboard[0]
+  const pointerAction = `{${open}("santai");return}`
+  if (source.split(pointerAction).length !== 2 || source.split(replyLabel).length !== 2) {
+    throw new Error('The lock slider swipe action or label could not be identified.')
+  }
+
+  return source
+    .replace(pointerAction, `{${open}();return}`)
+    .replace(keyboardAction, `onKeyboardActivate:()=>${open}()`)
+    .replace(replyLabel, '("Разблокировать","slide to unlock")')
+}
+
+const originalSantaiClip = 'santai-winter-ipod-ru'
+const squareSantaiClip = 'santai-winter-ipod-square-ru'
+
+function useSquareSantaiVideo(source) {
+  if (!source.includes(`file:"${originalSantaiClip}.mp4"`)) return source
+
+  const gallery = [...source.matchAll(/id:([\w$]+)\.slice\(0,\1\.lastIndexOf\("\."\)\),mediaType:[\w$]+===void 0\?"image":"video",path:([\w$]+)\(\1\)/g)]
+  const template = source.match(/([\w$]+)=[\w$]+\("<div class=portfolio-videos-player>"\)/)
+  const player = [...source.matchAll(/var ([\w$]+)=([\w$]+)\(\);return [\w$]+\(\1,[\w$]+\([\w$]+,\{asset:([\w$]+),assets:[\w$]+,get autoplay\(\)\{/g)]
+    .filter(match => match[2] === template?.[1])
+  if (gallery.length !== 1 || player.length !== 1) {
+    throw new Error('The santAI video path or player could not be identified.')
+  }
+
+  const [galleryItem, file, galleryPath] = gallery[0]
+  const [render, container, , video] = player[0]
+  // Keep the catalog ID stable so existing view counts carry over.
+  const videoPath = `path:${galleryPath}(${file}==="${originalSantaiClip}.mp4"?"${squareSantaiClip}.mp4":${file})`
+  const squareFrame = `if(${video}.id==="${originalSantaiClip}")${container}.style.aspectRatio="1";`
+  return source
+    .replace(galleryItem, () => galleryItem.replace(`path:${galleryPath}(${file})`, videoPath))
+    .replace(`poster:"${originalSantaiClip}.jpg"`, `poster:"${squareSantaiClip}.jpg"`)
+    .replace(render, () => render.replace(';return ', `;${squareFrame}return `))
+}
+
 export function installNotePostLinks(client) {
+  const gallery = join(client, 'zexeai', 'gallery')
+  for (const extension of ['mp4', 'jpg']) {
+    const name = squareSantaiClip + '.' + extension
+    copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
+  }
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
   if (!entry) throw new Error('Compiled phone entry point is missing.')
@@ -132,7 +182,7 @@ export function installNotePostLinks(client) {
     const source = readFileSync(join(assets, name), 'utf8')
     const dependencies = [...source.matchAll(reference)].map(match => match[2])
       .filter(file => existsSync(join(assets, file)))
-    modules.set(name, { source, updated: linkNotesSync(linkNotesToolbar(source)), dependencies })
+    modules.set(name, { source, updated: useSquareSantaiVideo(restoreHomeUnlock(linkNotesSync(linkNotesToolbar(source)))), dependencies })
     pending.push(...dependencies)
   }
   const changed = new Set([...modules].filter(([, module]) => module.source !== module.updated).map(([name]) => name))
