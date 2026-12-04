@@ -559,6 +559,35 @@ function installLockNoticeOrder(source) {
     source.slice(lockEnd, handlerStart) + wired + source.slice(lockView.index)
 }
 
+function makeSafariAddressReadOnly(source) {
+  if (!source.includes('name:"AddressViewReload"') || source.includes('data-safari-address-display')) return source
+  const template = source.match(/([\w$]+)=[\w$]+\(\x60[^\x60]+(<input autocapitalize=off autocomplete=off style="flex:1;min-width:0;[^"]+">)\x60\)/)
+  const component = template && [...source.matchAll(
+    /([\w$]+)=([\w$]+)=>\(\(\)=>\{var ([\w$]+)=([\w$]+)\(\),([\w$]+)=\3\.firstChild;return \5\.\$\$keydown=/g
+  )].find(match => match[4] === template[1])
+  if (!component) throw new Error('The simulated Safari address field could not be identified.')
+  const [, , props, wrapper, , display] = component
+  const end = source.indexOf('})(),', component.index) + '})()'.length
+  if (end < component.index) throw new Error('The Safari address component boundary is missing.')
+  const field = source.slice(component.index, end)
+  const editing = field.match(/;return [\s\S]+?(?=[\w$]+\([\w$]+,[\w$]+\([\w$]+,\{get when\(\)\{return [\w$]+\.showReload\},)/)
+  const placeholder = field.match(/[\w$]+!==[\w$]+\.h&&[\w$]+\([\w$]+,"placeholder",[\w$]+\.h=[\w$]+\),/)
+  const value = ',p(()=>'+ display + '.value=' + props + '.value),' + wrapper + '})()'
+  if (!editing || !placeholder || !field.includes(value) || !field.includes('name:"AddressViewReload"')) {
+    throw new Error('The Safari address editing controls could not be identified.')
+  }
+  const passiveField = field
+    .replace(editing[0], ';return ')
+    .replace(placeholder[0], '')
+    .replace(value, () => ',p(()=>{' + display + '.textContent=' + props + '.value||' + props + '.placeholder;' +
+      'if(' + props + '.field==="url")' + display + '.title=' + props + '.value}),' + wrapper + '})()')
+  const label = template[2].replace('<input autocapitalize=off autocomplete=off',
+    '<span data-safari-address-display').replace('border:none;outline:none;background:transparent;',
+    'overflow:hidden;white-space:nowrap;text-overflow:ellipsis;').replace(/>$/, '></span>')
+  const patched = source.slice(0, component.index) + passiveField + source.slice(end)
+  return patched.replace(template[2], () => label)
+}
+
 function transformPhoneModules(client, transform, { updateRoutes = true } = {}) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -616,6 +645,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, linkMailFolders)
   transformPhoneModules(client, linkSettingsAppGuide)
   transformPhoneModules(client, installLockNoticeOrder)
+  transformPhoneModules(client, makeSafariAddressReadOnly)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
