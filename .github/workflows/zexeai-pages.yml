@@ -34,6 +34,25 @@ jobs:
           tar -xzf guestbook-purple.tar.gz -C site
           echo "78e6f9690f090d0f8dab9389ffd442d5c90eccdd2fec93f8d8aff4b416527466  lock-notifications-large.tar.gz" | sha256sum -c -
           tar -xzf lock-notifications-large.tar.gz -C site
+          # GitHub Pages serves the phone UI. The hosted site stores voice reviews.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("site")
+          entry = (root / "voice-memos/index.html").read_text(encoding="utf-8")
+          match = re.search(r'src="(/assets/phone-[^"]+\.js)"', entry)
+          if not match:
+              raise SystemExit("Voice Memos entry point missing")
+          asset = root / match.group(1).lstrip("/")
+          source = asset.read_text(encoding="utf-8")
+          local = '="/api/voice-reviews"'
+          hosted = '="https://zexeai-studio.muddyball16.chatgpt.site/api/voice-reviews"'
+          if source.count(local) == 1:
+              asset.write_text(source.replace(local, hosted), encoding="utf-8")
+          elif hosted not in source:
+              raise SystemExit("Unexpected Voice Memos endpoint")
+          PY
           test -s site/assets/phone-BarlvbUb.js
           test -s site/guestbook/purple/purple.css
           for route in index.html about/index.html guestbook/index.html projects/{santai,again,pulp}/index.html; do
