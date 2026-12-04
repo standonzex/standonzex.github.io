@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, mirror-analytics.tar.gz, mirror-attribution.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -40,6 +40,8 @@ jobs:
           tar -xzf again-mobile-entry.tar.gz -C site
           echo "f64edf68e0471cd02e263eb31963b7727918934d36c89ef13d7395ca4168f9b5  telegram-text-notes.tar.gz" | sha256sum -c -
           tar -xzf telegram-text-notes.tar.gz -C site
+          echo "031f7488c028b9664c8b99a0d21bc48af3cb142ad4bce6a2b9a5f444ebeaf9f4  again-steady-backup.tar.gz" | sha256sum -c -
+          tar -xzf again-steady-backup.tar.gz -C site
           # GitHub Pages serves the phone UI. The hosted site stores voice reviews.
           python3 - <<'PY'
           from pathlib import Path
