@@ -546,6 +546,9 @@ function transformPhoneModules(client, transform) {
 }
 
 const mirrorCopyEdits = [
+  ["Здесь собраны ссылки на мой канал и проекты в Telegram. В канале я показываю, над чем работаю, и делюсь новыми версиями.", "Голосуй за идеи для следующих проектов. Нажми на вариант, чтобы отдать анонимный голос и увидеть результаты. Новый опрос закреплён наверху стены. Здесь же можно открыть мой Telegram-канал."],
+  ["Find my channel and Telegram projects here. In the channel I share what I’m working on and post updates.", "Vote on ideas for upcoming projects. Tap an option to vote anonymously and see the results. The newest poll is pinned at the top of the wall. You can also open my Telegram channel here."],
+
   [
     'Сюда я добавляю даты запусков, конкурсов и других событий. Их можно смотреть по дням или одним списком во «Всех анонсах».',
     'Запуски, конкурсные заявки, результаты и публикации. Нажми на дату или открой «Все вехи», чтобы посмотреть хронологию.'
@@ -1025,7 +1028,7 @@ function installMailQuestion(source) {
   return source.slice(0, folders) + mail + source.slice(end)
 }
 
-function renderTelegramPoll(props, data, english, styleText) {
+function renderTelegramPoll(props, data, english, styleText, polls) {
   const copy = (ru, en) => english ? en : ru
   const node = (tag, className, text) => {
     const element = document.createElement(tag)
@@ -1112,25 +1115,32 @@ function renderTelegramPoll(props, data, english, styleText) {
   }
 
   const wall = node('section', 'tw-wall')
-  const post = node('article', 'tw-post')
-  const byline = node('div', 'tw-byline')
-  byline.append(image(data.asset('ZexePortrait')), node('strong', '', data.profileName))
-  post.append(byline, createTelegramPoll(copy, english, node, action))
-  wall.append(title(copy('Стена', 'Wall')), post)
+  const selectedPoll = new URLSearchParams(window.location.search).get('poll')
+  let requestedPost
+  wall.append(title(copy('Стена', 'Wall')))
+  for (const config of polls) {
+    const post = node('article', 'tw-post')
+    const byline = node('div', 'tw-byline')
+    byline.append(image(data.asset('ZexePortrait')), node('strong', '', data.profileName))
+    if (config.pinned) {
+      byline.append(node('span', 'tw-post-pin', copy('Закреплено', 'Pinned')))
+      post.dataset.pinned = 'true'
+    }
+    post.append(byline, createTelegramPoll(config, copy, english, node, action))
+    wall.append(post)
+    if (config.id === selectedPoll && !config.pinned) requestedPost = post
+  }
+  if (requestedPost) requestAnimationFrame(() => requestedPost.scrollIntoView({block:'nearest'}))
   columns.append(projects, wall)
   container.append(profile, columns)
   page.append(topline, container, photoModal)
   return page
 }
 
-function createTelegramPoll(copy, english, node, action) {
-  const url = 'https://zexeai-guestbook.stsxyx.workers.dev/polls/project-breakdown'
-  const storageKey = 'zexeai.poll.project-breakdown'
-  const options = [
-    ['santai', 'santAI', copy('перевод сообщений', 'message translation')],
-    ['again', 'agAIn', copy('возврат удалённых постов', 'recovering deleted posts')],
-    ['pulp', 'PULP', copy('шредер и чек', 'the shredder and receipt')]
-  ]
+function createTelegramPoll(config, copy, english, node, action) {
+  const url = 'https://zexeai-guestbook.stsxyx.workers.dev/polls/' + config.id
+  const storageKey = 'zexeai.poll.' + config.id
+  const options = config.answers.map(([id, name, detail]) => [id, copy(...name), detail ? copy(...detail) : null])
   const locale = english ? 'en' : 'ru'
   const numbers = new Intl.NumberFormat(locale)
   const percentages = new Intl.NumberFormat(locale, {style:'percent', maximumFractionDigits:1})
@@ -1152,8 +1162,8 @@ function createTelegramPoll(copy, english, node, action) {
 
   const poll = node('section', 'tw-poll')
   const heading = node('div', 'tw-poll-heading')
-  const question = node('h3', '', copy('Какой проект разобрать изнутри?', 'Which project should I take you behind the scenes of?'))
-  question.id = 'zexeai-profile-poll-question'
+  const question = node('h3', '', copy(...config.question))
+  question.id = 'zexeai-poll-' + config.id
   poll.setAttribute('aria-labelledby', question.id)
   heading.append(question, node('span', '', copy('Анонимное голосование', 'Anonymous poll')))
   const body = node('ul', 'tw-poll-rows')
@@ -1187,7 +1197,8 @@ function createTelegramPoll(copy, english, node, action) {
           circle.setAttribute('aria-hidden', 'true')
           const button = action('', () => submit(id), 'tw-poll-choice')
           const label = node('span', 'tw-poll-label')
-          label.append(node('strong', '', name), document.createTextNode(' · ' + caption))
+          label.append(node('strong', '', name))
+          if (caption) label.append(document.createTextNode(' · ' + caption))
           button.append(circle, label)
           row.append(button)
           body.append(row)
@@ -1202,7 +1213,8 @@ function createTelegramPoll(copy, english, node, action) {
       for (const [id, name, caption] of options) {
         const row = node('li', 'tw-poll-result')
         const label = node('div', 'tw-poll-label')
-        label.append(node('strong', '', name), document.createTextNode(' · ' + caption))
+        label.append(node('strong', '', name))
+        if (caption) label.append(document.createTextNode(' · ' + caption))
         if (id === choice) {
           const selected = node('small', 'tw-poll-mine', copy('Твой голос', 'Your vote'))
           label.append(selected)
@@ -1224,14 +1236,14 @@ function createTelegramPoll(copy, english, node, action) {
   }
 
   async function request(vote) {
-    const options = {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)}
-    if (vote) Object.assign(options, {
+    const requestOptions = {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)}
+    if (vote) Object.assign(requestOptions, {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(vote)
     })
-    const response = await fetch(url, options)
+    const response = await fetch(url, requestOptions)
     if (!response.ok) throw new Error('Could not load the poll.')
     const result = await response.json()
-    if (!result?.counts || !['santai','again','pulp'].every(id =>
+    if (!result?.counts || !options.every(([id]) =>
       Number.isSafeInteger(result.counts[id]) && result.counts[id] >= 0
     )) throw new Error('Invalid vote counts.')
     return result
@@ -1255,6 +1267,7 @@ function createTelegramPoll(copy, english, node, action) {
     errorText = ''
     render()
     try {
+      visitor = storageGet('.visitor') ?? visitor
       if (!/^[a-f0-9]{32}$/.test(visitor ?? '')) {
         visitor = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
         storageSet('.visitor', visitor)
@@ -1280,21 +1293,25 @@ function createTelegramPoll(copy, english, node, action) {
   return poll
 }
 
-const telegramWallStyles = ".zexe-wall {\n  --wall-rule: #d6dde5;\n  --wall-strip: #dde5ee;\n  --wall-ink: #1a2533;\n  --wall-link: #2d4b68;\n  --wall-quiet: #526378;\n  background: #fff;\n  color: var(--wall-ink);\n  font-family: Tahoma, Arial, Helvetica, sans-serif;\n  font-size: 13px;\n  line-height: 1.36;\n}\n.zexe-wall .tw-topline {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px;\n  min-height: 28px;\n  background: #dce5ef;\n  color: #263b51;\n  border-bottom: 1px solid #b4c5d8;\n  padding: 3px 12px;\n  font-size: 12px;\n}\n.zexe-wall .tw-topline strong {font-size: 14px; color: #203e60;}\n.zexe-wall .tw-container {max-width: 800px; margin: 0 auto; padding: 12px 8px 18px;}\n.zexe-wall .tw-profile {display:grid; grid-template-columns: minmax(0,30%) minmax(0,1fr); gap:7px; margin:0 3px 10px 3px;}\n.zexe-wall .tw-identity {min-width:0; padding:0 0 0 2px;}\n.zexe-wall .tw-identity h1 {font-size:21px; line-height:1.18; margin:0 0 5px; font-weight:700;}\n.zexe-wall .tw-identity p {font-size:13px; line-height:1.3; margin:0 0 7px; padding-bottom:8px; border-bottom:1px solid var(--wall-rule);}\n.zexe-wall .tw-profile .tw-portrait,.zexe-wall .tw-photos button {width:100%; aspect-ratio:1; border:1px solid #b9cada; padding:0; display:block; background:#edf3f9; overflow:hidden;}\n.zexe-wall .tw-profile .tw-portrait img,.zexe-wall .tw-photos img {width:100%; height:100%; object-fit:cover; display:block;}\n.zexe-wall .tw-channel {\n  margin-top:6px; display:block; min-height:27px; padding:5px 2px; border:1px solid #345677;\n  border-radius:1px; background:linear-gradient(#7596b5,#4b7398 50%,#3c6185);\n  color:#fff; text-align:center; text-shadow:0 -1px #385575; font-weight:700; font-size:12px;\n}\n.zexe-wall .tw-channel:hover {color:white; background:#416d96;}\n.zexe-wall .tw-strip {\n  padding:5px 7px; min-height:23px; margin:0; font-size:13px; line-height:1.2;\n  color:#284663; background:var(--wall-strip); font-weight:700; border-bottom:1px solid #becddd;\n}\n.zexe-wall .tw-photos {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin-top:6px;}\n.zexe-wall .tw-columns {display:grid; grid-template-columns:minmax(0,25.5%) minmax(0,1fr); gap:6px; align-items:start;}\n.zexe-wall .tw-projects .tw-strip {white-space:nowrap; font-size:clamp(10px,3.2vw,13px); letter-spacing:-.15px;}\n.zexe-wall .tw-projects {border:1px solid #c9d6e4; border-top:0;}\n.zexe-wall a {color:var(--wall-link); text-decoration:none;}\n.zexe-wall a:hover {text-decoration:underline;}\n.zexe-wall .tw-projects > a {display:flex; align-items:center; gap:6px; padding:6px 4px; min-height:34px; font-size:12px; font-weight:700;}\n.zexe-wall .tw-projects img {width:25px;height:25px; flex:none;}\n.zexe-wall :focus-visible,.tw-photo-dialog :focus-visible {outline:2px solid #255686; outline-offset:1px;}\n.tw-photo-dialog {\n  max-width:min(92vw,550px); max-height:86vh; margin:auto; padding:7px; border:1px solid #335574; background:#e5edf6;\n  color:#203e60; font:13px Tahoma,Arial,sans-serif;\n}\n.tw-photo-dialog::backdrop {background:#0f2039b5;}\n.tw-photo-dialog img {display:block; width:auto; max-width:100%; max-height:73vh; object-fit:contain;}\n.tw-photo-dialog button {display:block; margin:6px 0 0 auto; padding:4px 7px; color:#2d4b68; background:white; border:1px solid #b1c2d4;}\n@media(max-width:350px){\n  .zexe-wall .tw-identity h1{font-size:19px;}\n  .zexe-wall .tw-identity p{font-size:12px;padding-bottom:6px;margin-bottom:5px;}\n  .zexe-wall .tw-channel,.zexe-wall .tw-projects > a{font-size:11px;}\n  .zexe-wall .tw-strip{font-size:12px;padding-inline:5px;}\n  .zexe-wall .tw-projects img{width:21px;height:21px;}\n  .zexe-wall .tw-projects > a{gap:4px;}\n}\n\n.zexe-wall .tw-post {padding:7px 5px 9px; min-width:0; border-bottom:1px solid var(--wall-rule);}\n.zexe-wall .tw-byline {display:flex; align-items:center; gap:6px; margin-bottom:8px; color:#2c4e6c;}\n.zexe-wall .tw-byline img {width:29px; height:29px; object-fit:cover; border:1px solid #bdcad8;}\n.zexe-wall .tw-poll-heading {\n  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 9px;\n  padding-bottom:5px; border-bottom:1px solid #e0e5eb;\n}\n.zexe-wall .tw-poll-heading h3 {margin:0; font-size:14px; font-weight:700; line-height:1.25; color:#274864;}\n.zexe-wall .tw-poll-heading > span {font-size:11px; color:#526378;}\n.zexe-wall .tw-poll-rows {list-style:none; margin:3px 0 4px; padding:0;}\n.zexe-wall .tw-poll-choice {\n  display:flex; align-items:center; gap:7px; min-height:44px; width:100%;\n  padding:4px 1px; border:0; background:transparent;\n  color:var(--wall-ink); text-align:left; cursor:pointer;\n}\n.zexe-wall .tw-poll-choice:hover {background:#eef3f8;}\n.zexe-wall .tw-poll-choice:disabled {color:var(--wall-quiet); cursor:wait;}\n.zexe-wall .tw-poll-circle {\n  width:13px; height:13px; flex:none; border:1px solid #a6b4c3; border-radius:50%;\n  background:linear-gradient(#fafbfd,#e8edf2);\n}\n.zexe-wall .tw-poll-choice:hover .tw-poll-circle,\n.zexe-wall .tw-poll-choice:focus-visible .tw-poll-circle {border-color:#6082a1;}\n.zexe-wall .tw-poll-label {font-size:13px; line-height:1.25; overflow-wrap:break-word;}\n.zexe-wall .tw-poll-label strong {font-weight:700; color:#253d55;}\n.zexe-wall .tw-poll-result {padding:5px 0;}\n.zexe-wall .tw-poll-mine {display:inline-block; margin-left:5px; color:#416583; font-size:10px; white-space:nowrap;}\n.zexe-wall .tw-poll-meter {\n  position:relative; display:grid; grid-template-columns:1fr auto 4em; align-items:center;\n  height:16px; margin-top:3px; background:#f0f2f5; color:#40556c; font-size:11px;\n}\n.zexe-wall .tw-poll-fill {position:absolute; left:0; top:0; bottom:0; background:#d2dbe5;}\n.zexe-wall .tw-poll-result[data-selected=true] .tw-poll-fill {background:#aebfd1;}\n.zexe-wall .tw-poll-votes {grid-column:2; justify-self:center; position:relative; margin:0 5px;}\n.zexe-wall .tw-poll-percent {grid-column:3; justify-self:end; position:relative; margin-right:5px;}\n.zexe-wall .tw-poll-footer {margin-top:5px; font-size:12px;}\n.zexe-wall .tw-poll-footer p {margin:0;}\n.zexe-wall .tw-poll-footer .tw-poll-feedback:not(:empty) {margin-top:4px; color:var(--wall-quiet);}\n.zexe-wall .tw-poll-waiting {font-size:12px; padding:4px 0;}\n.zexe-wall .tw-poll-retry {color:var(--wall-link); text-decoration:underline; padding:5px 0;}\n"
+const telegramPollConfig = [{"id": "photo-video-effects", "pinned": true, "question": ["Сделать следующий проект с эффектами для фото и видео?", "Should I make a photo and video effects tool next?"], "answers": [["yes", ["Да, хочу попробовать", "Yes, I’d try it"]], ["no", ["Нет, лучше другой проект", "No, I’d prefer a different project"]]]}, {"id": "project-breakdown", "question": ["Какой проект разобрать изнутри?", "Which project should I take you behind the scenes of?"], "answers": [["santai", ["santAI", "santAI"], ["перевод сообщений", "message translation"]], ["again", ["agAIn", "agAIn"], ["возврат удалённых постов", "recovering deleted posts"]], ["pulp", ["PULP", "PULP"], ["шредер и чек", "the shredder and receipt"]]]}]
+const telegramWallStyles = ".zexe-wall {\n  --wall-rule: #d6dde5;\n  --wall-strip: #dde5ee;\n  --wall-ink: #1a2533;\n  --wall-link: #2d4b68;\n  --wall-quiet: #526378;\n  background: #fff;\n  color: var(--wall-ink);\n  font-family: Tahoma, Arial, Helvetica, sans-serif;\n  font-size: 13px;\n  line-height: 1.36;\n}\n.zexe-wall .tw-topline {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px;\n  min-height: 28px;\n  background: #dce5ef;\n  color: #263b51;\n  border-bottom: 1px solid #b4c5d8;\n  padding: 3px 12px;\n  font-size: 12px;\n}\n.zexe-wall .tw-topline strong {font-size: 14px; color: #203e60;}\n.zexe-wall .tw-container {max-width: 800px; margin: 0 auto; padding: 12px 8px 18px;}\n.zexe-wall .tw-profile {display:grid; grid-template-columns: minmax(0,30%) minmax(0,1fr); gap:7px; margin:0 3px 10px 3px;}\n.zexe-wall .tw-identity {min-width:0; padding:0 0 0 2px;}\n.zexe-wall .tw-identity h1 {font-size:21px; line-height:1.18; margin:0 0 5px; font-weight:700;}\n.zexe-wall .tw-identity p {font-size:13px; line-height:1.3; margin:0 0 7px; padding-bottom:8px; border-bottom:1px solid var(--wall-rule);}\n.zexe-wall .tw-profile .tw-portrait,.zexe-wall .tw-photos button {width:100%; aspect-ratio:1; border:1px solid #b9cada; padding:0; display:block; background:#edf3f9; overflow:hidden;}\n.zexe-wall .tw-profile .tw-portrait img,.zexe-wall .tw-photos img {width:100%; height:100%; object-fit:cover; display:block;}\n.zexe-wall .tw-channel {\n  margin-top:6px; display:block; min-height:27px; padding:5px 2px; border:1px solid #345677;\n  border-radius:1px; background:linear-gradient(#7596b5,#4b7398 50%,#3c6185);\n  color:#fff; text-align:center; text-shadow:0 -1px #385575; font-weight:700; font-size:12px;\n}\n.zexe-wall .tw-channel:hover {color:white; background:#416d96;}\n.zexe-wall .tw-strip {\n  padding:5px 7px; min-height:23px; margin:0; font-size:13px; line-height:1.2;\n  color:#284663; background:var(--wall-strip); font-weight:700; border-bottom:1px solid #becddd;\n}\n.zexe-wall .tw-photos {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin-top:6px;}\n.zexe-wall .tw-columns {display:grid; grid-template-columns:minmax(0,25.5%) minmax(0,1fr); gap:6px; align-items:start;}\n.zexe-wall .tw-projects .tw-strip {white-space:nowrap; font-size:clamp(10px,3.2vw,13px); letter-spacing:-.15px;}\n.zexe-wall .tw-projects {border:1px solid #c9d6e4; border-top:0;}\n.zexe-wall a {color:var(--wall-link); text-decoration:none;}\n.zexe-wall a:hover {text-decoration:underline;}\n.zexe-wall .tw-projects > a {display:flex; align-items:center; gap:6px; padding:6px 4px; min-height:34px; font-size:12px; font-weight:700;}\n.zexe-wall .tw-projects img {width:25px;height:25px; flex:none;}\n.zexe-wall :focus-visible,.tw-photo-dialog :focus-visible {outline:2px solid #255686; outline-offset:1px;}\n.tw-photo-dialog {\n  max-width:min(92vw,550px); max-height:86vh; margin:auto; padding:7px; border:1px solid #335574; background:#e5edf6;\n  color:#203e60; font:13px Tahoma,Arial,sans-serif;\n}\n.tw-photo-dialog::backdrop {background:#0f2039b5;}\n.tw-photo-dialog img {display:block; width:auto; max-width:100%; max-height:73vh; object-fit:contain;}\n.tw-photo-dialog button {display:block; margin:6px 0 0 auto; padding:4px 7px; color:#2d4b68; background:white; border:1px solid #b1c2d4;}\n@media(max-width:350px){\n  .zexe-wall .tw-identity h1{font-size:19px;}\n  .zexe-wall .tw-identity p{font-size:12px;padding-bottom:6px;margin-bottom:5px;}\n  .zexe-wall .tw-channel,.zexe-wall .tw-projects > a{font-size:11px;}\n  .zexe-wall .tw-strip{font-size:12px;padding-inline:5px;}\n  .zexe-wall .tw-projects img{width:21px;height:21px;}\n  .zexe-wall .tw-projects > a{gap:4px;}\n}\n\n.zexe-wall .tw-post {padding:7px 5px 9px; min-width:0; border-bottom:1px solid var(--wall-rule);}\n.zexe-wall .tw-byline {display:flex; align-items:center; gap:6px; margin-bottom:8px; color:#2c4e6c;}\n.zexe-wall .tw-byline img {width:29px; height:29px; object-fit:cover; border:1px solid #bdcad8;}\n.zexe-wall .tw-poll-heading {\n  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 9px;\n  padding-bottom:5px; border-bottom:1px solid #e0e5eb;\n}\n.zexe-wall .tw-poll-heading h3 {margin:0; font-size:14px; font-weight:700; line-height:1.25; color:#274864;}\n.zexe-wall .tw-poll-heading > span {font-size:11px; color:#526378;}\n.zexe-wall .tw-poll-rows {list-style:none; margin:3px 0 4px; padding:0;}\n.zexe-wall .tw-poll-choice {\n  display:flex; align-items:center; gap:7px; min-height:44px; width:100%;\n  padding:4px 1px; border:0; background:transparent;\n  color:var(--wall-ink); text-align:left; cursor:pointer;\n}\n.zexe-wall .tw-poll-choice:hover {background:#eef3f8;}\n.zexe-wall .tw-poll-choice:disabled {color:var(--wall-quiet); cursor:wait;}\n.zexe-wall .tw-poll-circle {\n  width:13px; height:13px; flex:none; border:1px solid #a6b4c3; border-radius:50%;\n  background:linear-gradient(#fafbfd,#e8edf2);\n}\n.zexe-wall .tw-poll-choice:hover .tw-poll-circle,\n.zexe-wall .tw-poll-choice:focus-visible .tw-poll-circle {border-color:#6082a1;}\n.zexe-wall .tw-poll-label {font-size:13px; line-height:1.25; overflow-wrap:break-word;}\n.zexe-wall .tw-poll-label strong {font-weight:700; color:#253d55;}\n.zexe-wall .tw-poll-result {padding:5px 0;}\n.zexe-wall .tw-poll-mine {display:inline-block; margin-left:5px; color:#416583; font-size:10px; white-space:nowrap;}\n.zexe-wall .tw-poll-meter {\n  position:relative; display:grid; grid-template-columns:1fr auto 4em; align-items:center;\n  height:16px; margin-top:3px; background:#f0f2f5; color:#40556c; font-size:11px;\n}\n.zexe-wall .tw-poll-fill {position:absolute; left:0; top:0; bottom:0; background:#d2dbe5;}\n.zexe-wall .tw-poll-result[data-selected=true] .tw-poll-fill {background:#aebfd1;}\n.zexe-wall .tw-poll-votes {grid-column:2; justify-self:center; position:relative; margin:0 5px;}\n.zexe-wall .tw-poll-percent {grid-column:3; justify-self:end; position:relative; margin-right:5px;}\n.zexe-wall .tw-poll-footer {margin-top:5px; font-size:12px;}\n.zexe-wall .tw-poll-footer p {margin:0;}\n.zexe-wall .tw-poll-footer .tw-poll-feedback:not(:empty) {margin-top:4px; color:var(--wall-quiet);}\n.zexe-wall .tw-poll-waiting {font-size:12px; padding:4px 0;}\n.zexe-wall .tw-poll-retry {color:var(--wall-link); text-decoration:underline; padding:5px 0;}\n\n.zexe-wall .tw-post + .tw-post {margin-top:4px;}\n.zexe-wall .tw-post[data-pinned=true] {background:#f9fbfd;}\n.zexe-wall .tw-post-pin {margin-left:auto; color:var(--wall-quiet); font-weight:400; font-size:11px;}\n"
 
 function installTelegramWall(source) {
   if (source.includes('function renderTelegramPoll(') || !source.includes('title:"Telegram"')) return source
   const start = source.indexOf(',gV=()=>c(op,{title:"Telegram",')
   const end = source.indexOf(';te(["click"]);var hV=', start)
   const profile = 'c(gV,{})'
-  if (start < 0 || end < 0 || source.split(profile).length !== 2) {
+  const initialApp = 'Em=e=>{if(ep(e))return sh;'
+  if (start < 0 || end < 0 || source.split(profile).length !== 2 || source.split(initialApp).length !== 2) {
     throw new Error('Could not identify the existing Telegram application.')
   }
   const component = ',gV=props=>c(op,{title:"Telegram",get leading(){return c(pt,{title:N("‹ Назад","‹ Back"),tone:"blueGray",onClick:props.onBack})},get children(){return c(_e,{class:"telegram-profile zexe-wall h-full w-full",get children(){return ((' +
     'createTelegramPoll)=>(' + renderTelegramPoll.toString() + ')(props,{asset:me,profile:Ki,profileName:rb,photos:uV,projects:Lr},document.documentElement.lang==="en",' +
-    JSON.stringify(telegramWallStyles) + '))(' + createTelegramPoll.toString() + ')}})}})'
+    JSON.stringify(telegramWallStyles) + ',' + JSON.stringify(telegramPollConfig) + '))(' + createTelegramPoll.toString() + ')}})}})'
   return (source.slice(0, start) + component + source.slice(end))
     .replace(profile, () => 'c(gV,{onBack:se,onOpenProject:ve})')
+    .replace(initialApp, () => initialApp + 'if((e==="/"||e==="/en/"||e==="/en")&&' +
+      JSON.stringify(telegramPollConfig.map(poll=>poll.id)) + '.includes(new URLSearchParams(window.location.search).get("poll")))return qy;')
 }
 
 function addVirtualPhoneFootnote(source) {
