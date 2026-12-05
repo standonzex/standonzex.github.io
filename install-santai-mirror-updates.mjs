@@ -1585,25 +1585,165 @@ const publishedReviewsEnglish = {
   }
 }
 
-function translatePublishedNote(note, translations) {
-  if (!note.id.startsWith('zexeai-telegram-')) return note
-  const entry = translations[note.id]?.find(([original]) => original === note.content)
-  return entry ? { ...note, content: entry[1] } : note
+function createPublicTranslationCache(kind, onUpdate, selectedReview = () => null) {
+  const ready = new Map()
+  const waiting = new Map()
+  const unavailable = new Map()
+  let running = false
+  let timer
+  let failures = 0
+
+  function schedule(delay) {
+    if (timer || running || !waiting.size || document.hidden) return
+    timer = setTimeout(refresh, delay)
+  }
+
+  async function refresh() {
+    timer = undefined
+    if (running || document.hidden || !waiting.size) return
+    running = true
+    const work = [...waiting].slice(0, 12)
+    const url = new URL(kind, 'https://zexeai-english-translations.stsxyx.workers.dev/')
+    url.searchParams.set('items', work.map(([id]) => id).join(','))
+    const selected = selectedReview()
+    if (selected) url.searchParams.set('review', selected)
+    let updated = false
+    try {
+      const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(8000) })
+      if (!response.ok) throw new Error('Translations are temporarily unavailable')
+      const { translations, pending } = await response.json()
+      failures = pending ? failures + 1 : 0
+      for (const [id, original] of work) {
+        if (waiting.get(id) !== original) continue
+        const entry = translations[id]
+        if (entry?.[0] === original && typeof entry[1] === 'string') {
+          waiting.delete(id)
+          ready.set(id, entry)
+          updated = true
+        } else if (!pending || entry) {
+          waiting.delete(id)
+          unavailable.set(id, { original, until: Date.now() + 5 * 60_000 })
+        }
+      }
+    } catch {
+      failures++
+    } finally {
+      running = false
+      if (updated) onUpdate()
+      schedule(failures ? Math.min(60_000, failures * 2500) : 150)
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => schedule(150))
+  return (id, original) => {
+    if (typeof original !== 'string' || !/\p{L}/u.test(original)) return
+    const entry = ready.get(id)
+    if (entry?.[0] === original) return entry
+    const missing = unavailable.get(id)
+    if (missing?.original === original && missing.until > Date.now()) return
+    waiting.set(id, original)
+    schedule(150)
+  }
 }
+
+function createEnglishNoteReader(createSignal, translations) {
+  const [version, setVersion] = createSignal(0)
+  const live = createPublicTranslationCache('notes', () => setVersion(count => count + 1))
+  return note => {
+    if (!/^zexeai-telegram-[1-9]\d{0,10}$/.test(note.id)) return note
+    version()
+    const entry = translations[note.id]?.find(([original]) => original === note.content) ??
+      live(note.id, note.content)
+    return entry && entry[1] !== note.content
+      ? { ...note, content: entry[1], originalText: note.content }
+      : note
+  }
+}
+
+function bindPublicNoteOriginal(button, getNote, effect) {
+  const heading = button.parentElement?.parentElement?.firstElementChild
+  if (!heading?.lastElementChild) return
+  const toggle = document.createElement('button')
+  toggle.type = 'button'
+  toggle.className = 'note-language-toggle'
+  toggle.textContent = 'Show original'
+  heading.insertBefore(toggle, heading.lastElementChild)
+  effect(() => {
+    toggle.hidden = !getNote()?.originalText
+  })
+  toggle.addEventListener('click', () => {
+    const original = getNote()?.originalText
+    if (!original) return
+    const dialog = document.createElement('dialog')
+    const title = document.createElement('h2')
+    const body = document.createElement('div')
+    const close = document.createElement('button')
+    dialog.className = 'note-original-dialog'
+    dialog.setAttribute('aria-label', 'Original post')
+    title.textContent = 'Original post'
+    body.className = 'note-original-text'
+    body.textContent = original
+    body.tabIndex = 0
+    close.type = 'button'
+    close.textContent = 'Close'
+    close.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('close', () => dialog.remove(), { once: true })
+    dialog.append(title, body, close)
+    document.body.append(dialog)
+    dialog.showModal()
+  })
+}
+
+const noteTranslationStyle = `
+.note-language-toggle {
+  min-height: 32px;
+  padding: 0 7px;
+  color: #634510;
+  font: 600 11px Helvetica, sans-serif;
+  text-decoration: underline;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.note-language-toggle[hidden] { display: none; }
+.note-original-dialog {
+  max-width: min(90vw, 420px);
+  width: 100%;
+  max-height: 80dvh;
+  margin: auto;
+  padding: 16px;
+  border: 1px solid #aa813a;
+  border-radius: 8px;
+  background: #fff5cb;
+  color: #302412;
+  font: 15px/1.5 Helvetica, sans-serif;
+}
+.note-original-dialog[open] { display: flex; flex-direction: column; gap: 10px; }
+.note-original-dialog::backdrop { background: #24170788; }
+.note-original-dialog h2 { font-size: 17px; font-weight: bold; }
+.note-original-text { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-original-dialog button { align-self: end; min-height: 36px; padding: 0 10px; text-decoration: underline; }
+`
 
 function installEnglishNotes(source) {
-  if (!source.includes('"notes.telegram-import.v1"') || source.includes('function translatePublishedNote(')) return source
-  const localization = /=([\w$]+)=>\{if\(![\w$]+\)return \1;const ([\w$]+)=[\w$]+\.find\(([\w$]+)=>\3\.id===\1\.id&&\3\.ru===\1\.content\);return \2\?\{\.\.\.\1,content:\2\.en\}:\1\}/g
+  if (!source.includes('"notes.telegram-import.v1"') || source.includes('function createPublicTranslationCache(')) return source
+  const localization = /(const\[[\w$]+,[\w$]+\]=([\w$]+)\([\w$]+\),)([\w$]+)=([\w$]+)=>\{(if\(![\w$]+\)return \4;const ([\w$]+)=[\w$]+\.find\(([\w$]+)=>\7\.id===\4\.id&&\7\.ru===\4\.content\);return \6\?\{\.\.\.\4,content:\6\.en\}:)\4\}/g
+  const binding = 'function bindTelegramNotePostLink(button, getNote, effect) {'
   if ([...source.matchAll(localization)].length !== 1) throw new Error('Could not identify the Notes content localization.')
-  const updated = source.replace(localization, (original, note) =>
-    original.slice(0, -note.length - 1) + 'translatePublishedNote(' + note + ',publishedNotesEnglish)}')
-  return translatePublishedNote.toString() + '\nconst publishedNotesEnglish=' +
-    JSON.stringify(publishedNotesEnglish) + ';\n' + updated
+  if (source.split(binding).length !== 2) throw new Error('Could not identify the Notes original control.')
+  const updated = source.replace(localization, (_, store, signal, name, note, localize) =>
+    store + 'readPublishedNote=createEnglishNoteReader(' + signal + ',publishedNotesEnglish),' +
+    name + '=' + note + '=>{' + localize + 'readPublishedNote(' + note + ')}')
+    .replace(binding, binding + '\n  bindPublicNoteOriginal(button, getNote, effect)')
+  return [createPublicTranslationCache, createEnglishNoteReader, bindPublicNoteOriginal].map(String).join('\n') +
+    '\nconst publishedNotesEnglish=' + JSON.stringify(publishedNotesEnglish) +
+    ';\nconst noteTranslationCSS=document.createElement("style");noteTranslationCSS.textContent=' +
+    JSON.stringify(noteTranslationStyle) + ';document.head.append(noteTranslationCSS);\n' + updated
 }
 
-function renderReviewTranslation(text, review, field, translations, originals) {
-  const entry = translations[review.id]?.[field]
-  if (!entry || entry[0] !== review[field]) return
+function renderReviewTranslation(text, review, field, translations, originals, live) {
+  const manual = translations[review.id]?.[field]
+  const entry = manual?.[0] === review[field] ? manual : live(review.id + '.' + field, review[field])
+  if (!entry || entry[0] === entry[1]) return
   const key = review.id + ':' + field
   const toggle = document.createElement('button')
   toggle.className = 'review-language-toggle'
@@ -1612,7 +1752,9 @@ function renderReviewTranslation(text, review, field, translations, originals) {
   function show() {
     const original = originals.has(key)
     text.textContent = entry[original ? 0 : 1]
-    text.lang = original ? 'ru' : 'en'
+    if (!original) text.lang = 'en'
+    else if (/\p{Script=Cyrillic}/u.test(entry[0])) text.lang = 'ru'
+    else text.setAttribute('lang', '')
     toggle.textContent = original ? 'Show English translation' : 'Translated · Show original'
   }
 
@@ -1651,11 +1793,19 @@ function installEnglishGuestbook(client) {
   if (source.split(message).length !== 2 || source.split(reply).length !== 2) {
     throw new Error('Could not identify the guestbook review and reply.')
   }
-  const prefix = renderReviewTranslation.toString() + '\nconst publishedReviewsEnglish=' +
+  const state = "let lastFeed = ''"
+  const signature = 'const signature = JSON.stringify(reviews)'
+  if (source.split(state).length !== 2 || source.split(signature).length !== 2) {
+    throw new Error('Could not identify the guestbook refresh state.')
+  }
+  const prefix = createPublicTranslationCache.toString() + '\n' + renderReviewTranslation.toString() + '\nconst publishedReviewsEnglish=' +
     JSON.stringify(publishedReviewsEnglish) + ';\nconst originals = new Set();\n'
   writeFileSync(scriptPath, prefix + source
-    .replace(message, message + '\n      if (english) renderReviewTranslation(message, review, "message", publishedReviewsEnglish, originals)')
-    .replace(reply, reply + '\n        if (english) renderReviewTranslation(content, review, "reply", publishedReviewsEnglish, originals)'))
+    .replace(state, state + '\nlet currentReviews = []\nlet translationRevision = 0\n' +
+      'const liveTranslations = english && createPublicTranslationCache("reviews", () => { translationRevision++; render(currentReviews) }, () => selectedId)')
+    .replace(signature, 'currentReviews = reviews\n  const signature = JSON.stringify([reviews, translationRevision])')
+    .replace(message, message + '\n      if (english) renderReviewTranslation(message, review, "message", publishedReviewsEnglish, originals, liveTranslations)')
+    .replace(reply, reply + '\n        if (english) renderReviewTranslation(content, review, "reply", publishedReviewsEnglish, originals, liveTranslations)'))
 
   const stylePath = join(client, 'guestbook', 'purple', 'purple.css')
   writeFileSync(stylePath, readFileSync(stylePath, 'utf8') + guestbookTranslationStyle)
