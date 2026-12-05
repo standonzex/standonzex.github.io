@@ -50,202 +50,43 @@ function useSquareSantaiVideo(source) {
 
 const milestones = [
   {
-    "date": "2026-12-04",
-    "kind": "press",
+    "date": "2026-12-05",
+    "kind": "launch",
     "title": [
-      "santAI на DTF",
-      "santAI on DTF"
+      "Представили сайт zexeAI",
+      "Introduced the zexeAI website"
     ],
     "summary": [
-      "В разделе «Инди» вышел пост о Тайном Санте с анонимными вопросами к получателю подарка.",
-      "DTF’s Indie section published a post about Secret Santa and anonymous questions for gift recipients."
+      "Собрали santAI, agAIn и PULP на одном сайте. Все три демо можно попробовать прямо в браузере.",
+      "We brought santAI, agAIn and PULP together on one site. All three demos can be tried in the browser."
     ],
     "links": [
       {
-        "url": "https://dtf.ru/indie/5453634-taynyy-santa-v-telegram-s-anonimnymi-voprosami",
+        "url": "https://t.me/zexeAI/80",
         "label": [
-          "Открыть пост на DTF",
-          "Read the DTF post"
+          "Пост о сайте",
+          "Website announcement"
         ]
       }
     ]
   },
   {
     "date": "2026-12-04",
-    "kind": "press",
+    "kind": "update",
     "title": [
-      "agAIn на DTF",
-      "agAIn on DTF"
+      "santAI на 18 языках",
+      "santAI in 18 languages"
     ],
     "summary": [
-      "В разделе «Софт» вышел пост о резервном копировании и повторной публикации постов в Telegram.",
-      "DTF’s Software section published a post about backing up and republishing Telegram posts."
+      "Добавили 16 языков. Теперь участники одной игры могут выбрать свой язык интерфейса.",
+      "We added 16 languages. Players in the same game can each choose their own interface language."
     ],
     "links": [
       {
-        "url": "https://dtf.ru/software/5453638-rezervnoe-kopirovanie-postov-v-telegram-s-pomoshchyu-again",
+        "url": "https://t.me/zexeAI/79",
         "label": [
-          "Открыть пост на DTF",
-          "Read the DTF post"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-04",
-    "kind": "submission",
-    "title": [
-      "Заявка PULP в just1more",
-      "PULP submitted to just1more"
-    ],
-    "summary": [
-      "Каталог just1more подтвердил получение браузерной демоверсии PULP на проверку.",
-      "just1more confirmed receipt of the PULP browser demo for review."
-    ],
-    "links": []
-  },
-  {
-    "date": "2026-12-04",
-    "kind": "submission",
-    "title": [
-      "Заявка PULP в Rando.gg",
-      "PULP submitted to Rando.gg"
-    ],
-    "summary": [
-      "Каталог Rando.gg поставил демоверсию PULP в очередь на проверку.",
-      "Rando.gg queued the PULP demo for review."
-    ],
-    "links": []
-  },
-  {
-    "date": "2026-12-03",
-    "kind": "listing",
-    "title": [
-      "santAI на LaunchSquare",
-      "santAI on LaunchSquare"
-    ],
-    "summary": [
-      "На платформе вышла карточка santAI в раунде Launch and Win.",
-      "The santAI listing went live in the Launch and Win round."
-    ],
-    "links": [
-      {
-        "url": "https://launchsquare.co/product/santai/launch/01a23523-3f24-7251-971b-a1ffc5c9b2a9",
-        "label": [
-          "Открыть LaunchSquare",
-          "Open LaunchSquare"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "kind": "press",
-    "title": [
-      "santAI на vc.ru и PULP на DTF",
-      "santAI on vc.ru and PULP on DTF"
-    ],
-    "summary": [
-      "В «Трибуне» вышел рассказ о Тайном Санте, а в разделе «Инди» на DTF — о демо PULP.",
-      "Posts about the Secret Santa app and the PULP demo went live on vc.ru and DTF."
-    ],
-    "links": [
-      {
-        "url": "https://vc.ru/tribuna/3294722-santai-mini-prilozhenie-dlya-taynogo-santy-v-telegram",
-        "label": [
-          "santAI на vc.ru",
-          "santAI on vc.ru"
-        ]
-      },
-      {
-        "url": "https://dtf.ru/indie/5451952-pulp-igra-v-telegram-dlya-sozdaniya-figurok-iz-novostey",
-        "label": [
-          "PULP на DTF",
-          "PULP on DTF"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "kind": "listing",
-    "title": [
-      "Девять карточек в каталогах",
-      "Nine directory listings"
-    ],
-    "summary": [
-      "К этой дате santAI, agAIn и PULP уже появились в TechTools, TeleSeeker и TelegramDir.",
-      "By this date, santAI, agAIn and PULP were listed on TechTools, TeleSeeker and TelegramDir."
-    ],
-    "links": [
-      {
-        "url": "https://t.me/zexeAI/76",
-        "label": [
-          "Пост со ссылками на каталоги",
-          "See the listings in Telegram"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "kind": "submission",
-    "title": [
-      "Code & Create Award и Players Beacon",
-      "Code & Create Award and Players Beacon"
-    ],
-    "summary": [
-      "Объявили о подаче santAI, agAIn и PULP на Code & Create Award и заявке PULP на показ Players Beacon.",
-      "Announced the three Code & Create Award entries and the PULP submission to Players Beacon."
-    ],
-    "links": [
-      {
-        "url": "https://t.me/zexeAI/76",
-        "label": [
-          "Пост о заявках",
-          "Read the submission update"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-03",
-    "kind": "listing",
-    "title": [
-      "agAIn в каталоге Talira",
-      "agAIn listed on Talira"
-    ],
-    "summary": [
-      "В разделе Telegram-инструментов Talira появилась карточка agAIn.",
-      "A public listing for agAIn went live in Talira’s Telegram tools directory."
-    ],
-    "links": [
-      {
-        "url": "https://talira.ai/ecosystems/telegram#ext-z7hp2xtt",
-        "label": [
-          "Открыть карточку agAIn",
-          "Open the agAIn listing"
-        ]
-      }
-    ]
-  },
-  {
-    "date": "2026-12-02",
-    "kind": "submission",
-    "title": [
-      "PULP · Indie Showcase",
-      "PULP · Indie Showcase"
-    ],
-    "summary": [
-      "Отправили трейлер на витрину Lone Wulf Studio. Организаторы подтвердили получение заявки.",
-      "Submitted the PULP trailer to Lone Wulf Studio. The organizers confirmed receipt."
-    ],
-    "links": [
-      {
-        "url": "https://t.me/zexeAI/76",
-        "label": [
-          "Пост о заявках",
-          "Read the submission update"
+          "Пост об обновлении",
+          "Update announcement"
         ]
       }
     ]
@@ -338,19 +179,19 @@ const milestones = [
     "date": "2026-11-19",
     "kind": "submission",
     "title": [
-      "Заявка на Designers × AI",
-      "Designers × AI submission"
+      "Отправили проект на конкурс Павла Дурова",
+      "Submitted a project to Pavel Durov’s contest"
     ],
     "summary": [
-      "Отправили команде Telegram отдельный прототип восстановления удалённого поста на прежнее место.",
-      "Submitted a separate prototype for restoring a deleted post to its original place to the Telegram team."
+      "Для Designers × AI отправили команде Telegram прототип Restore Channel Post. Он показывает, как вернуть удалённую публикацию на прежнее место.",
+      "We submitted Restore Channel Post to Telegram’s Designers × AI contest. The prototype shows how a deleted post could be restored to its original place."
     ],
     "links": [
       {
         "url": "https://t.me/zexeAI/65",
         "label": [
-          "Пост о прототипе",
-          "Read about the prototype"
+          "Пост о заявке",
+          "Submission announcement"
         ]
       }
     ]
@@ -369,9 +210,9 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
   ].join('-')
   const prettyDate = date => formatter.format(new Date(date + 'T12:00:00'))
   const todayKey = dateKey(today)
-  const upcoming = events.filter(event => event.date >= todayKey)
+  const upcoming = events.filter(event => event.date > todayKey)
     .sort((first, second) => first.date.localeCompare(second.date))
-  const past = events.filter(event => event.date < todayKey)
+  const past = events.filter(event => event.date <= todayKey)
     .sort((first, second) => second.date.localeCompare(first.date))
 
   function element(tag, className, value) {
@@ -390,8 +231,7 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
   const categories = {
     launch: copy('Запуск', 'Launch'),
     submission: copy('Заявка', 'Submission'),
-    listing: copy('Размещение', 'Listing'),
-    press: copy('Публикация', 'Publication')
+    update: copy('Обновление', 'Update')
   }
 
   function eventCard(event, showDate) {
@@ -551,11 +391,11 @@ const mirrorCopyEdits = [
 
   [
     'Сюда я добавляю даты запусков, конкурсов и других событий. Их можно смотреть по дням или одним списком во «Всех анонсах».',
-    'Запуски, конкурсные заявки, результаты и публикации. Нажми на дату или открой «Все вехи», чтобы посмотреть хронологию.'
+    'Запуски проектов, крупные обновления и главные новости. Нажми на дату или открой «Все вехи», чтобы посмотреть хронологию.'
   ],
   [
     'I keep track of launches, contests, and other events here. Browse by day or see everything under All announcements.',
-    'Launches, contest submissions, results, and publications. Pick a date or open All milestones to see the timeline.'
+    'Project launches, major updates and studio news. Pick a date or open All milestones to see the timeline.'
   ],
   [
     'Если у тебя есть идея для проекта или ты заметила ошибку на сайте, напиши мне через «Сообщения».',
