@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [camera-full-overlay.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [camera-gallery-overlay.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -111,9 +111,9 @@ jobs:
         run: node install-video-covers.mjs site
       - name: Install the retro camera
         run: |
-          echo "ce21f4b19bb350af9a015d2593fcf1b5e1046e44ef7acce1fbd14096891c134f  camera-full-overlay.tar.gz" | sha256sum -c -
+          echo "526bdf9fac497d33deeb546f54208cd799e22269147c286085fef437ae8d4a75  camera-gallery-overlay.tar.gz" | sha256sum -c -
           mkdir camera-build
-          tar -xzf camera-full-overlay.tar.gz -C camera-build
+          tar -xzf camera-gallery-overlay.tar.gz -C camera-build
           node camera-build/install-retro-camera.mjs site
           test -s site/camera/index.html
           test -s site/camera/camera-icon.png
