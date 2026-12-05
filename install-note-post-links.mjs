@@ -679,31 +679,75 @@ function installHomeDockLayout(source) {
   return source
 }
 
-function createZexeaiBackButton(onBack, { folder = false } = {}) {
+function createZexeaiBackButton(onBack, { folder = false, top } = {}) {
   const english = document.documentElement.lang === 'en'
   const button = document.createElement('button')
   button.type = 'button'
   button.dataset.zexeaiBack = folder ? 'folder' : 'app'
-  button.textContent = english ? 'Back' : 'Назад'
+  const label = document.createElement('span')
+  label.textContent = english ? 'Back' : 'Назад'
   button.setAttribute('aria-label', folder
     ? (english ? 'Back to the home screen from Projects' : 'Назад на главный экран из проектов')
     : (english ? 'Back to the home screen' : 'Назад на главный экран'))
   button.title = english ? 'Back to the home screen' : 'Назад на главный экран'
-  button.style.cssText = [
-    'display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box',
-    'white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto',
-    'color:#fff;background:linear-gradient(#39597d,#1d334e 54%,#14273f 55%)',
-    'border:1px solid #142336;border-top-color:#7890a7;border-radius:4px',
-    'font:700 14px/1 Helvetica,Arial,sans-serif;text-shadow:0 1px 1px #0a1422',
-    'box-shadow:0 1px 2px #0005,inset 0 1px #ffffff22',
-    'position:absolute;z-index:12;inset:1px auto auto 2px;height:23px;min-width:84px;padding:0 8px',
-  ].join(';')
   const chevron = document.createElement('span')
   chevron.setAttribute('aria-hidden', 'true')
   chevron.style.cssText = 'width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)'
-  button.prepend(chevron)
+  button.append(chevron, label)
   button.addEventListener('click', onBack)
+  styleZexeaiBackButton(button, folder ? 'folder' : 'system', top)
   return button
+}
+
+function styleZexeaiBackButton(button, theme, top) {
+  const themes = {
+    system: { fill: 'url(/image-assets/button2.png)', height: 34, top: 37, arrowArtwork: true },
+    music: { fill: 'url(/image-assets/button-wp4.png)', height: 33, top: 39, arrowArtwork: true },
+    messages: { fill: 'linear-gradient(#9aafca 0%,#7a93b3 50%,#617fa5 51%,#526f97)', edge: '#526b8a', top: 38 },
+    photos: { fill: 'transparent', edge: '#454545', photoArtwork: true, top: 38 },
+    video: { fill: 'linear-gradient(#4c4c4c,#383838 49%,#282828 50%,#202020)', edge: '#555', top: 40 },
+    notes: { fill: 'linear-gradient(#6a4c3d,#493126)', edge: '#3f2b22', color: '#fff2d9', top: 38 },
+    safari: { fill: 'transparent', edge: 'transparent', color: '#25374b', shadow: '0 1px #fff7', height: 21, top: 27 },
+    recorder: { fill: 'linear-gradient(#2d2929,#1b1818)', edge: '#514847', color: '#e4d7d2', top: 33 },
+    folder: { fill: 'linear-gradient(#53545a,#3c3c43)', edge: '#76767b', height: 27, top: 4 },
+  }
+  const paint = themes[theme] ?? themes.system
+  const display = button.style.display || 'inline-flex'
+  button.dataset.zexeaiBackStyle = theme
+  button.style.cssText = [
+    `display:${display};align-items:center;justify-content:center;gap:5px;box-sizing:border-box`,
+    'white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto',
+    `font:700 14px/1 'Helvetica Neue Local',Helvetica,Arial,sans-serif;color:${paint.color ?? '#fff'}`,
+    `background:${paint.fill};background-repeat:no-repeat;background-size:100% 100%`,
+    `border:1px solid ${paint.edge ?? 'transparent'};border-radius:5px;text-shadow:${paint.shadow ?? '0 1px #0008'}`,
+    `position:absolute;z-index:12;left:7px;top:${top ?? paint.top}px;height:${paint.height ?? 31}px`,
+    `min-width:${paint.arrowArtwork || paint.photoArtwork ? 77 : 73}px;padding:0 7px 0 ${paint.arrowArtwork ? 12 : 8}px`,
+    paint.photoArtwork ? 'border-width:0 12px;border-image:url(/photos-icons/uinavigationbarblacktranslucentback.png) 0 17 fill stretch' : '',
+  ].join(';')
+  button.firstElementChild.style.display = paint.arrowArtwork || paint.photoArtwork ? 'none' : 'inline-block'
+}
+
+function zexeaiBackTheme(layer, bundleId) {
+  const themes = {
+    'com.nos4.zexeai.videos': 'video',
+    'com.nos4.mobileslideshow': 'photos',
+    'com.nos4.mobilenotes': 'notes',
+    'com.nos4.mobilesafari': 'safari',
+    'com.nos4.mobilemusicplayer': 'music',
+    'com.nos4.zexeai.messages': 'messages',
+  }
+  if (bundleId !== 'com.nos4.voicememos') return themes[bundleId] ?? 'system'
+
+  // The recorder and its recordings list use different toolbar palettes.
+  const region = layer.getBoundingClientRect()
+  const screenScale = region.width / (layer.offsetWidth || region.width)
+  const view = layer.ownerDocument.defaultView
+  let header = layer.ownerDocument.elementFromPoint(region.left + region.width * .34, region.top + 33 * screenScale)
+  while (header && header !== layer) {
+    if (view.getComputedStyle(header).backgroundImage.includes('rgb(180, 191, 205)')) return 'system'
+    header = header.parentElement
+  }
+  return 'recorder'
 }
 
 function hasZexeaiBackControl(container, { camera = false } = {}) {
@@ -732,7 +776,7 @@ function hasZexeaiBackControl(container, { camera = false } = {}) {
   return false
 }
 
-function mountZexeaiAppBack(layer, onBack, dispose) {
+function mountZexeaiAppBack(layer, onBack, dispose, bundleId) {
   const fallback = createZexeaiBackButton(onBack)
   fallback.style.display = 'none'
   layer.append(fallback)
@@ -752,6 +796,10 @@ function mountZexeaiAppBack(layer, onBack, dispose) {
     const camera = frame?.getAttribute('src')?.startsWith('/camera/')
     const hasBack = hasZexeaiBackControl(layer) || Boolean(root && hasZexeaiBackControl(root, { camera }))
     const nextDisplay = hasBack || (frame && !root) ? 'none' : 'inline-flex'
+    if (nextDisplay !== 'none') {
+      const theme = zexeaiBackTheme(layer, bundleId)
+      if (fallback.dataset.zexeaiBackStyle !== theme) styleZexeaiBackButton(fallback, theme)
+    }
     if (fallback.style.display !== nextDisplay) fallback.style.display = nextDisplay
   }
 
@@ -783,14 +831,23 @@ function installAppBackButtons(source) {
   const physicalHome = source.match(/return ([\w$]+)\([\w$]+\.addObserver\([\w$]+,\(\)=>\{var [\w$]+;if\([\w$]+\(\)\)\{([\w$]+)\(!1\);return\}if\([\w$]+\(\)\)\{[\w$]+\(\);return\}if\(o\(\)\)\{([\w$]+)\(\);return\}/)
   if (!physicalHome) throw new Error('Could not identify SpringBoard home navigation.')
   const [, cleanup, dismissKeyboard, home] = physicalHome
-  const helpers = [createZexeaiBackButton, hasZexeaiBackControl, mountZexeaiAppBack].map(fn => fn.toString()).join('\n') + '\n'
-  const previous = /function createZexeaiBackButton\(onBack, \{ folder = false(?:, camera = false)? \} = \{\}\) \{[\s\S]*?\n\}\n(?:function hasZexeaiBackControl\([^\n]+\n[\s\S]*?\n\}\n)?function mountZexeaiAppBack\(layer, onBack(?:, dispose)?\) \{[\s\S]*?\n\}\n/
-  if (previous.test(source)) {
-    const updated = source.replace(previous, () => helpers)
-    if (source.includes('function hasZexeaiBackControl(')) return updated
-    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[\w$]+\(\)\}\)/
-    if (!installedCall.test(source)) throw new Error('Could not update the installed app back controls.')
-    return updated.replace(installedCall, value => value.slice(0, -1) + `,${cleanup})`)
+  const helpers = [createZexeaiBackButton, styleZexeaiBackButton, zexeaiBackTheme, hasZexeaiBackControl, mountZexeaiAppBack]
+    .map(fn => fn.toString()).join('\n') + '\n'
+  const activeApp = source.match(/onFolderLaunch:[^;\n]{0,240}?get when\(\)\{return o\(\)\},children:([\w$]+)=>\(\(\)=>\{var ([\w$]+)=[\w$]+\(\);return g\(\2,c\(/)?.[1]
+  if (!activeApp) throw new Error('Could not identify the active app for the navigation header.')
+  const start = source.indexOf('function createZexeaiBackButton(')
+  const mounted = source.indexOf('function mountZexeaiAppBack(', start)
+  const end = mounted < 0 ? -1 : source.indexOf('\n}\n', mounted)
+  const folderButton = close => `createZexeaiBackButton(${close},{folder:true,top:o().stripTop+(o().page===-1?4:_.folderNotchHeight+4)})`
+  const placeFolderTitle = value => value.replace('`${_.folderTitleLeading}px`', '"91px"')
+  const mountedButton = layer => `mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()},${cleanup},${activeApp}().bundleId)`
+  if (start >= 0 && end >= 0) {
+    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[\w$]+\(\)\}(?:,[\w$]+(?:,[\w$]+\(\)\.bundleId)?)?\)/
+    const folderCall = /createZexeaiBackButton\(([\w$]+),\{folder:true(?:,top:o\(\)\.stripTop\+\(o\(\)\.page===-1\?4:_\.folderNotchHeight\+4\))?\}\)/
+    if (!installedCall.test(source) || !folderCall.test(source)) throw new Error('Could not update the installed app back controls.')
+    return placeFolderTitle(source.slice(0, start) + helpers + source.slice(end + 3))
+      .replace(installedCall, (_, layer) => mountedButton(layer))
+      .replace(folderCall, (_, close) => folderButton(close))
   }
   const appLayer = source.match(/\]\}\}\)\),p\(([\w$]+)=>\{var [\w$]+=\x60scale\(\$\{k\(\)\}\)\x60,[\s\S]{0,170}?r\(([\w$]+),"transform"/)
   const projectFolder = source.match(/get when\(\)\{return \$\(\)\},get children\(\)\{return\[\(\(\)=>\{var [\w$]+=[\w$]+\(\);return [\w$]+\.\$\$click=\(\)=>\{m\(\)===_\.folderOffsetMax&&([\w$]+)\(\)\}/)
@@ -801,10 +858,10 @@ function installAppBackButtons(source) {
   const [, , layer] = appLayer
   const [, closeFolder] = projectFolder
   const [, homeAction, project] = folderLaunch
-  return helpers + source
-    .replace(appLayer[0], value => value.replace(')),p(', `)),mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()},${cleanup}),p(`))
+  return placeFolderTitle(helpers + source)
+    .replace(appLayer[0], value => value.replace(')),p(', `)),${mountedButton(layer)},p(`))
     .replace(projectFolder[0], value => value.replace('return[',
-      `return[createZexeaiBackButton(${closeFolder},{folder:true}),`))
+      `return[${folderButton(closeFolder)},`))
     .replace(folderLaunch[0], value => value.replace(`onFolderLaunch:${project}=>`,
       `onFolderLaunch:${project}=>(${homeAction}.current?.(),`) + ')')
 }
@@ -869,7 +926,15 @@ function transformPhoneModules(client, transform, { updateRoutes = true } = {}) 
   const hash = createHash('sha256')
   for (const name of [...changed].sort()) hash.update(name).update(modules.get(name).updated)
   const suffix = '-' + hash.digest('hex').slice(0, 12) + '.js'
-  const renamed = new Map([...changed].map(name => [name, name.replace(/\.js$/, suffix)]))
+  const renamed = new Map([...changed].map(name => {
+    let stem = name.slice(0, -3)
+    if (stem.length + suffix.length > 240) {
+      // Keep repeated patches within filesystem limits and retain a distinct name per input.
+      const inputHash = createHash('sha256').update(name).digest('hex').slice(0, 12)
+      stem = stem.replace(/(?:-[0-9a-f]{12})+$/, '').slice(0, 160) + '-' + inputHash
+    }
+    return [name, stem + suffix]
+  }))
   for (const [name, output] of renamed) {
     const linked = modules.get(name).updated.replace(reference, (original, prefix, file) =>
       renamed.has(file) ? '"' + prefix + renamed.get(file) + '"' : original
