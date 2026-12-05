@@ -1197,6 +1197,19 @@ function renderTelegramBackButton(createButton, onBack, pollIds, fill) {
   return button
 }
 
+function finishTelegramProfile(page, english) {
+  page.querySelector('.tw-projects')?.remove()
+  const status = page.querySelector('.tw-identity p')
+  if (status) {
+    status.textContent = (english
+      ? ['I build Telegram bots.', 'I shred the news.', 'I love the old web.']
+      : ['Делаю ботов для Telegram.', 'Пускаю новости в шредер.', 'Люблю старый интернет.']
+    ).join('\n')
+    Object.assign(status.style, { whiteSpace: 'pre-line', fontSize: '15px', lineHeight: '1.4' })
+  }
+  return page
+}
+
 function installTelegramWall(source) {
   if (source.includes('function renderTelegramPoll(') || !source.includes('title:"Telegram"')) return source
   const start = source.indexOf(',gV=()=>c(op,{title:"Telegram",')
@@ -1210,8 +1223,9 @@ function installTelegramWall(source) {
   const component = ',gV=props=>c(op,{title:"Telegram",get leading(){return renderTelegramBackButton(onClick=>c(pt,{title:N("Назад","Back"),tone:"blueGray",onClick}),props.onBack,' +
     pollIds + ',mn.buttonTone.blueGray)},get children(){return c(_e,{class:"telegram-profile zexe-wall h-full w-full",get children(){const page=((' +
     'createTelegramPoll)=>(' + renderTelegramPoll.toString() + ')(props,{asset:me,profile:Ki,profileName:rb,photos:uV,projects:[]},document.documentElement.lang==="en",' +
-    JSON.stringify(telegramWallStyles) + ',' + JSON.stringify(telegramPollConfig) + '))(' + createTelegramPoll.toString() + ');page.querySelector(".tw-projects")?.remove();return page}})}})'
-  return (renderTelegramBackButton.toString() + '\n' + source.slice(0, start) + component + source.slice(end))
+    JSON.stringify(telegramWallStyles) + ',' + JSON.stringify(telegramPollConfig) + '))(' + createTelegramPoll.toString() + ');return finishTelegramProfile(page,document.documentElement.lang==="en")}})}})'
+  const helpers = [renderTelegramBackButton, finishTelegramProfile].map(String).join('\n')
+  return (helpers + '\n' + source.slice(0, start) + component + source.slice(end))
     .replace(profile, () => 'c(gV,{onBack:se,onOpenProject:ve})')
     .replace(initialApp, () => initialApp + 'if((e==="/"||e==="/en/"||e==="/en")&&' +
       pollIds + '.includes(new URLSearchParams(window.location.search).get("poll")))return qy;')
