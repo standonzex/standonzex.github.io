@@ -1412,6 +1412,259 @@ function installMirrorLanguageBootstrap(client) {
   }
 }
 
+const publishedNotesEnglish = {
+  "zexeai-telegram-80": [
+    [
+      "⌘ у меня теперь есть сайт))\n\nсобрала santAI, agAIn и PULP в одном месте. можно открыть проекты, попробовать демо прямо в браузере и перейти к ботам.\n\nа выглядит всё как старый айфон. те самые объёмные иконки, кнопки, знакомые экраны. кажется, по этому каналу уже понятно, что со старой техникой у меня отдельная любовь)\n\nтеперь на вопрос «а что ты вообще делаешь?» можно просто скинуть одну ссылку. удобно, потому что проектов становится больше, а объяснять каждый в переписке — это уже отдельный проект))\n\n→ зайти и потыкать (https://zexeai.dpdns.org/)\n\nесли где-то непонятно, куда нажимать, или что-то сломалось — напишите мне (https://t.me/zexeAI?direct).\n\ndocument.title = \"zexeAI\";\n\nhttps://t.me/zexeAI/80",
+      "⌘ I have a website now :))\n\nI put santAI, agAIn and PULP in one place. You can open the projects, try the demos right in your browser and go straight to the bots.\n\nIt all looks like an old iPhone. Those glossy icons, buttons and familiar screens are back. If you've been following this channel, you probably already know I have a soft spot for old tech :)\n\nNow when someone asks, “So what do you actually make?”, I can send one link. Handy, because the list keeps growing and explaining every project in a chat is practically a project of its own :))\n\n→ Open the site and have a look (https://zexeai.dpdns.org/)\n\nIf you're not sure where to tap or something breaks, drop me a message (https://t.me/zexeAI?direct).\n\ndocument.title = \"zexeAI\";\n\nhttps://t.me/zexeAI/80"
+    ],
+    [
+      "⌘ у меня теперь есть сайт))\n\nсобрала santAI, agAIn и PULP в одном месте. можно открыть проекты, попробовать демо прямо в браузере и перейти к ботам.\n\nа выглядит всё как старый айфон. те самые объёмные иконки, кнопки, знакомые экраны. кажется, по этому каналу уже понятно, что со старой техникой у меня отдельная любовь)\nтеперь на вопрос «а что ты вообще делаешь?» можно просто скинуть одну ссылку. удобно, потому что проектов становится больше, а объяснять каждый в переписке — это уже отдельный проект))\n\n→ зайти и потыкать\n\nесли где-то непонятно, куда нажимать, или что-то сломалось — напишите мне.\ndocument.title = \"zexeAI\";\n\nhttps://t.me/zexeAI/80",
+      "⌘ I have a website now :))\n\nI put santAI, agAIn and PULP in one place. You can open the projects, try the demos right in your browser and go straight to the bots.\n\nIt all looks like an old iPhone. Those glossy icons, buttons and familiar screens are back. If you've been following this channel, you probably already know I have a soft spot for old tech :)\n\nNow when someone asks, “So what do you actually make?”, I can send one link. Handy, because the list keeps growing and explaining every project in a chat is practically a project of its own :))\n\n→ Open the site and have a look (https://zexeai.dpdns.org/)\n\nIf you're not sure where to tap or something breaks, drop me a message (https://t.me/zexeAI?direct).\n\ndocument.title = \"zexeAI\";\n\nhttps://t.me/zexeAI/80"
+    ]
+  ],
+  "zexeai-telegram-79": [
+    [
+      "❄︎ санта теперь полиглот))\n\nперевела santAI ещё на 16 языков. вместе с русским и английским теперь их 18. немного увлеклась, да)\n\nиспанский, португальский, французский, немецкий, украинский и ещё куча других. можно собрать друзей в одну игру, а приложение каждый откроет на удобном ему языке.\n\nты заполняешь анкету на русском, друг разбирается с кнопками на французском. игра у вас общая, язык интерфейса каждый выбирает себе.\n\nесли давно хотели позвать в тайного санту свою международную компанию — вот повод написать в общий чат))\n\nесли заметите странную формулировку в переводе — пришлите мне (https://t.me/zexeAI?direct), поправлю.\n\n→ собрать своих в santAI (https://t.me/SECRETsantai_bot)\n\nawait loadLanguage(lang);\n\nhttps://t.me/zexeAI/79",
+      "❄︎ Santa speaks 18 languages\n\nI translated santAI into 16 more languages. With Russian and English, that makes 18. I got a little carried away, yes :)\n\nThere's Spanish, Portuguese, French, German, Ukrainian and plenty more. You can bring your friends into one game, and everyone can open the app in the language they're comfortable with.\n\nYou fill out your profile in Russian, your friend finds their way around the buttons in French. You're in the same game, and each of you chooses your own interface language.\n\nIf you've been meaning to invite your international friends to Secret Santa, here's your excuse to message the group chat :))\n\nIf any of the translations sound odd, send them to me (https://t.me/zexeAI?direct) and I'll fix them.\n\n→ Get your group together in santAI (https://t.me/SECRETsantai_bot)\n\nawait loadLanguage(lang);\n\nhttps://t.me/zexeAI/79"
+    ]
+  ],
+  "zexeai-telegram-78": [
+    [
+      "❄︎ Санта теперь ходит с вами\n\nдобавила в santAI маленького пиксельного Санту. открываешь анкету, переходишь в сообщения — он перебегает следом и находит, где присесть)\n\nсидит на краю карточки, болтает ногами, иногда подмигивает. теперь у него свой маршрут по приложению))\n\nзайти к Санте → https://t.me/SECRETsantai_bot\n\nsanta.move_to(page); santa.sit()\n\nhttps://t.me/zexeAI/78",
+      "❄︎ Santa follows you around\n\nI added a little pixel Santa to santAI. Open your profile or head to Messages and he'll run after you and find somewhere to sit :)\n\nHe perches on the edge of the card, swings his legs and sometimes winks. Now he's got his own route through the app :))\n\nGo see Santa → https://t.me/SECRETsantai_bot\n\nsanta.move_to(page); santa.sit()\n\nhttps://t.me/zexeAI/78"
+    ],
+    [
+      "❄︎ Санта теперь ходит с вами\n\nдобавила в santAI маленького пиксельного Санту. открываешь анкету, переходишь в сообщения — он перебегает следом и находит, где присесть)\n\nсидит на краю карточки, болтает ногами, иногда подмигивает. теперь у него свой маршрут по приложению))\nзайти к Санте →\nsanta.move_to(page); santa.sit()\n\nhttps://t.me/zexeAI/78",
+      "❄︎ Santa follows you around\n\nI added a little pixel Santa to santAI. Open your profile or head to Messages and he'll run after you and find somewhere to sit :)\n\nHe perches on the edge of the card, swings his legs and sometimes winks. Now he's got his own route through the app :))\n\nGo see Santa → https://t.me/SECRETsantai_bot\n\nsanta.move_to(page); santa.sit()\n\nhttps://t.me/zexeAI/78"
+    ]
+  ],
+  "zexeai-telegram-76": [
+    [
+      "⌘ ну всё, подаюсь на конкурсы)\n\nотправила agAIn, santAI и PULP на Code & Create Award. для PULP ещё подала заявки на инди-показы Lone Wulf и Players Beacon.\n\nа в каталогах у нас уже девять опубликованных карточек))\n\nTechTools: agAIn (https://techtools.cz/tools/launchpad/?tool=15478) · santAI (https://techtools.cz/tools/launchpad/?tool=15471) · PULP (https://techtools.cz/tools/launchpad/?tool=15479)\n\nTeleSeeker: agAIn (https://teleseeker.com/b/again_app) · santAI (https://teleseeker.com/b/secretsantai_bot) · PULP (https://teleseeker.com/b/pulpnews_bot)\n\nTelegramDir: agAIn (https://telegramdir.com/bot/agAIn_app) · santAI (https://telegramdir.com/bot/SECRETsantai_bot) · PULP (https://telegramdir.com/bot/PULPnews_bot)\n\nв IndexAll все три заявки пока на модерации. для santAI ещё запланирован запуск на LaunchSquare.\n\nнепривычно открывать чужой сайт и видеть там свои значки. сама же отправляла, а всё равно: о, это моё))\n\nтеперь жду ответы по конкурсам. буду показывать, что из этого получится.\n\nstatus = \"заявки отправлены\"\nwaiting_for_results = True\n\nhttps://t.me/zexeAI/76",
+      "⌘ I'm entering some contests :)\n\nI submitted agAIn, santAI and PULP to the Code & Create Award. I also applied to the Lone Wulf and Players Beacon indie showcases with PULP.\n\nAnd we've already got nine listings live in directories :))\n\nTechTools: agAIn (https://techtools.cz/tools/launchpad/?tool=15478) · santAI (https://techtools.cz/tools/launchpad/?tool=15471) · PULP (https://techtools.cz/tools/launchpad/?tool=15479)\n\nTeleSeeker: agAIn (https://teleseeker.com/b/again_app) · santAI (https://teleseeker.com/b/secretsantai_bot) · PULP (https://teleseeker.com/b/pulpnews_bot)\n\nTelegramDir: agAIn (https://telegramdir.com/bot/agAIn_app) · santAI (https://telegramdir.com/bot/SECRETsantai_bot) · PULP (https://telegramdir.com/bot/PULPnews_bot)\n\nAll three submissions are still under review at IndexAll. There's also a LaunchSquare release scheduled for santAI.\n\nIt feels strange to open someone else's site and see my own icons there. I submitted them myself and still think, “Oh, that's mine!” :))\n\nNow I'm waiting to hear back from the contests. I'll show you how it goes.\n\nstatus = \"applications submitted\"\nwaiting_for_results = True\n\nhttps://t.me/zexeAI/76"
+    ]
+  ],
+  "zexeai-telegram-74": [
+    [
+      "❄︎ спросить и не спалиться\n\nмы с друзьями в Таиланде думаем сыграть в тайного санту. и я уже представляю этот очень незаметный вопрос в личку: «слушай, а какой размер футболки ты носишь?»))\n\nтак что добавила в santAI (https://t.me/SECRETsantai_bot) анонимные сообщения. можно всё уточнить у своего получателя — он увидит вопрос от тайного санты и сможет ответить. вместо моего имени — «твой санта».\n\nещё у нас часть друзей говорит по-русски, часть по-английски. поэтому вопросы и ответы переводятся. я пишу на своём языке, друг получает на своём.\n\nсоздать игру → https://t.me/SECRETsantai_bot\n\nsender = \"тайный санта\"\ntranslate_message(text, \"en\")\n\nhttps://t.me/zexeAI/74",
+      "❄︎ Ask without giving it away\n\nMy friends and I in Thailand are thinking about doing Secret Santa. I can already picture this totally inconspicuous DM: “Hey, what size T-shirt do you wear?” :))\n\nSo I added anonymous messages to santAI (https://t.me/SECRETsantai_bot). Ask your recipient whatever you need to know and they'll see a question from their Secret Santa, with the option to reply. My name shows up as “Your Santa”.\n\nSome of our friends speak Russian and some speak English, so questions and replies are translated. I write in my language and my friend gets it in theirs.\n\nCreate a game → https://t.me/SECRETsantai_bot\n\nsender = \"secret santa\"\ntranslate_message(text, \"en\")\n\nhttps://t.me/zexeAI/74"
+    ]
+  ],
+  "zexeai-telegram-73": [
+    [
+      "⌘ santAI / открыто\n\nобещала поделиться ссылкой 1 декабря — вот она)\n\n→ открыть santAI (https://t.me/SECRETsantai_bot)\n\nзовите своих и играйте. если что-то неудобно или не работает — напишите мне (https://t.me/zexeAI?direct), разберёмся)\n\nhttps://t.me/zexeAI/73",
+      "⌘ santAI / open\n\nI promised to share the link on December 1, so here it is :)\n\n→ Open santAI (https://t.me/SECRETsantai_bot)\n\nInvite your people and play. If anything feels awkward or doesn't work, message me (https://t.me/zexeAI?direct) and we'll figure it out :)\n\nhttps://t.me/zexeAI/73"
+    ]
+  ],
+  "zexeai-telegram-72": [
+    [
+      "❄︎ тайный санта, хо-хо-хо\n\nсделала santAI — Тайного Санту в телеге. можно собрать друзей, семью или коллег и устроить обмен подарками.\n\nкаждый готовит подарок одному человеку из компании. кому именно — определит бот после жеребьёвки. а кто готовит подарок тебе, пока остаётся секретом)\n\nсоздаёте игру, договариваетесь о бюджете и дате, зовёте своих по ссылке. каждый может написать, что хочет получить, добавить виш-лист или сразу предупредить, что дарить не надо.\n\nсвоему получателю можно написать анонимно. если про друга знаешь все сплетни, а размер футболки не знаешь — будет где уточнить) бот передаст вопрос без твоего имени, а ответ придёт обратно.\n\nможно играть и с друзьями, которые сейчас в других городах или странах. в игре есть обычные и цифровые подарки — выбираете, какой формат подходит вашей компании.\n\n1 декабря поделюсь ссылкой. пока можно написать своим: «ну что, в Тайного Санту играем?»\n\nrng = secrets.SystemRandom()\nrng.shuffle(ids)\n\nhttps://t.me/zexeAI/72",
+      "❄︎ Secret Santa, ho ho ho\n\nI made santAI, a Secret Santa game in Telegram. Get your friends, family or coworkers together and do a gift exchange.\n\nEveryone prepares a gift for one person in the group. The bot assigns your recipient in the draw. Who's getting a gift for you stays a secret for now :)\n\nCreate a game, agree on a budget and date, and invite your group with a link. Everyone can say what they'd like, add a wishlist, or make it clear up front what not to get them.\n\nYou can message your recipient anonymously. Maybe you know all the gossip about your friend but have no idea what size T-shirt they wear. Now there's somewhere to ask :)\nThe bot passes on your question without your name and sends their reply back to you.\n\nYou can also play with friends who live in other cities or countries. The game supports physical and digital gifts, so choose whichever suits the group.\n\nI'll share the link on December 1. For now, you can message your people: “So, are we doing Secret Santa?”\n\nrng = secrets.SystemRandom()\nrng.shuffle(ids)\n\nhttps://t.me/zexeAI/72"
+    ]
+  ],
+  "zexeai-telegram-69": [
+    [
+      "⌘ новости обновляются каждый день\n\nесли вдруг вам показалось, что в мире стало слишком спокойно, не переживайте. завтра обязательно произойдёт что-нибудь ещё)\n\nв PULP (https://t.me/PULPnews_bot) новости обновляются ежедневно, так что материал для шредера вряд ли когда-нибудь закончится.\n\nи ещё одна приятная мелочь: все новости моментально переводятся на три языка:\n\n→ русский\n→ українська\n→ english\n\nможно читать новости на удобном языке, выбирать самые интересные и превращать их в произведения сомнительной художественной ценности.\n\nв общем, пока мир производит новости, я обеспечиваю вас материалом для творчества)\n\nhttps://t.me/zexeAI/69",
+      "⌘ Fresh news every day\n\nIf it suddenly feels like the world has gone too quiet, don't worry. Something else is bound to happen tomorrow :)\n\nThe news in PULP (https://t.me/PULPnews_bot) updates daily, so the shredder is unlikely to run out of material.\n\nOne more nice little thing. All the stories are translated into three languages right away:\n\n→ Russian\n→ Ukrainian\n→ English\n\nYou can read the news in a language you're comfortable with, pick the most interesting pieces and turn them into works of questionable artistic value.\n\nAs long as the world keeps making news, I'll keep you supplied with something to make art from :)\n\nhttps://t.me/zexeAI/69"
+    ]
+  ],
+  "zexeai-telegram-68": [
+    [
+      "⌘ новости — в шредер\n\nя сделала PULP. — игру, в которой можно почитать новости, охуеть и отправить их в шредер. думаю, уже на этом моменте мы друг друга понимаем)\n\nновости там настоящие. выбираешь из подборки или приносишь свою ссылку. а дальше начинается самое приятное: пропускаешь лист через шредер, размачиваешь бумагу и замешиваешь из неё массу для лепки.\n\nиз того, что только что бесило, можно слепить что угодно. потом обжечь, раскрасить и поставить на свою полку. хоть вазочку, хоть какую-то непонятную хрень, которая тебе нравится.\n\nа если сохранять это произведение не хочется — можно отнести его в тир и расстрелять. да, я предусмотрела оба настроения)\n\nуже можно попробовать тестовую версию. интересно, что у вас получится и доживёт ли оно до полки.\n\n→ открыть PULP (https://t.me/PULPnews_bot).\n\nimport { shotBrushes } from './shot';\n\nhttps://t.me/zexeAI/68",
+      "⌘ Send the news to the shredder\n\nI made PULP., a game where you can read the news, go “what the fuck?”, and shove it into a shredder. I think we understand each other already :)\n\nThe news stories are real. Pick one from the selection or bring your own link. Then comes the fun part. Run the sheet through the shredder, soak the paper, and mix it into pulp you can sculpt with.\n\nTurn whatever just pissed you off into anything you want. Fire it, paint it and put it on your shelf. A little vase, some weird thing you like, whatever.\n\nAnd if you don't feel like keeping your masterpiece, take it to the shooting range and blast it. Yes, I planned for both moods :)\n\nThe test version is ready to try. I'm curious what you'll make and whether it survives long enough to reach the shelf.\n\n→ Open PULP (https://t.me/PULPnews_bot).\n\nimport { shotBrushes } from './shot';\n\nhttps://t.me/zexeAI/68"
+    ]
+  ],
+  "zexeai-telegram-65": [
+    [
+      "⌘ отправила свою работу команде Telegram\n\nувидела у Дурова объявление Designers × AI (https://t.me/designers/266): можно предложить свою функцию для телеграма, приложив работающий код и видео. и решила зайти со своим любимым — «блин, я не то удалила».\n\nвы уже видели agAIn. он сохраняет публикации и помогает выложить удалённое заново. но мне хотелось пойти дальше: вернуть сам пост на его старое место, с первоначальной датой. особенно если это кружок, который записала прямо в телеге и нигде больше не сохранила.\n\nпоэтому я сделала прототип восстановления через «недавние действия»:\n\n→ находишь удалённую публикацию\n→ нажимаешь «восстановить»\n→ она возвращается туда, где была.\n\nдаже если посту несколько лет. в моей версии на восстановление есть 48 часов с момента удаления, а не публикации.\n\nсобрала рабочий прототип для iPhone и Mac, подготовила код и видео. всё это уже отправила команде Telegram.\n\nна видео показываю свою реализацию. чтобы такая кнопка появилась в настоящих каналах, потребуется поддержка на стороне Telegram — это пока моя заявка на функцию.\n\nвообще я просто хотела вернуть случайно удалённый кружок. теперь вот отправляю исходники команде дурова. немного увлеклась.\n\ntry await transport.restore(request)\n\nhttps://t.me/zexeAI/65",
+      "⌘ I sent my work to Telegram\n\nI saw Durov's Designers × AI announcement (https://t.me/designers/266). You could propose a Telegram feature with working code and a video. I decided to go with my old favorite: “Damn, I deleted the wrong thing.”\n\nYou've already seen agAIn. It saves posts and lets you republish something that got deleted. I wanted to go further and bring the very same post back to its old spot with the original date. Especially if it's a video message I recorded straight into Telegram without saving it anywhere else.\n\nSo I prototyped recovery through Recent Actions:\n\n→ Find the deleted post\n→ Tap Restore\n→ It goes back where it was.\n\nEven if the post is years old. In my version, you have 48 hours from when it was deleted to restore it, regardless of when it was published.\n\nI built a working prototype for iPhone and Mac, put together the code and video, and sent everything to the Telegram team.\n\nThe video shows my implementation. For that button to work in real channels, Telegram would need to support it on their side. For now, it's my feature proposal.\n\nI just wanted to recover a video message I'd deleted by accident. Now I'm sending source code to Durov's team. I got a little carried away.\n\ntry await transport.restore(request)\n\nhttps://t.me/zexeAI/65"
+    ]
+  ],
+  "zexeai-telegram-64": [
+    [
+      "⌘ agAIn — можно пользоваться\n\nвсё, выпускаю бота, который появился из-за моего «блиiиiн, я не то удалила».\n\nagAIn делает резервную копию канала и помогает вернуть удалённые публикации: кружки, фото, видео, тексты и голосовые.\n\nподключаете канал — новые посты сохраняются автоматически. если что-то случайно удалили, находите сохранённую публикацию в боте и возвращаете её в канал.\n\nзапустить agAIn  (https://t.me/agAIn_app)→\n\nначать лучше до удаления: то, что бот не успел сохранить, он не вернёт. восстановленная публикация появится как новый пост.\n\nкак это работает, уже показала на видео:\nвернуть удалённое (https://t.me/zexeAI/60) · резервная копия канала (https://t.me/zexeAI/62)\n\nзаходите, пробуйте. если что-то непонятно или работает не так — пишите мне.\n\nhttps://t.me/zexeAI/64",
+      "⌘ agAIn is live\n\nI'm releasing the bot that started with me saying, “Daaamn, I deleted the wrong thing.”\n\nagAIn backs up your channel and helps you recover deleted posts, including video messages, photos, videos, text and voice notes.\n\nConnect your channel and new posts are saved automatically. If you accidentally delete something, find the saved post in the bot and bring it back to your channel.\n\nLaunch agAIn (https://t.me/agAIn_app) →\n\nIt's best to set it up before you delete anything. The bot can only recover posts it saved, and each one is restored as a new post.\n\nI've already shown how it works on video:\nRecover a deleted post (https://t.me/zexeAI/60) · Back up a channel (https://t.me/zexeAI/62)\n\nGive it a try. If anything's unclear or doesn't work the way you expect, message me.\n\nhttps://t.me/zexeAI/64"
+    ]
+  ],
+  "zexeai-telegram-62": [
+    [
+      "⌘ у канала теперь есть запасная копия\n\nв прошлом видео я показала, как agAIn возвращает удалённые публикации. теперь — откуда он вообще их берёт.\n\nв боте можно создать резервную копию канала. публикации сохраняются в отдельный закрытый канал: тексты, фотографии с подписями, видео, кружки и голосовые.\n\nэто можно открыть и посмотреть прямо в Telegram. без скачивания какой-то папки, в которой потом лежат «видео_финал», «видео_финал2» и ещё 300 файлов без контекста.\n\nновые посты дальше сохраняются автоматически. не нужно после каждой публикации вспоминать, что её бы ещё куда-нибудь скопировать.\n\nя добавила это, чтобы случайное удаление не превращалось в поиски по галерее и попытки заново собрать пост по памяти. если публикация успела сохраниться, agAIn сможет вернуть её в канал.\n\nна видео показываю, как создать такую копию. пусть лучше лежит и не пригодится, чем однажды очень понадобится, а её нет.\n\nhttps://t.me/zexeAI/62",
+      "⌘ The channel has a backup\n\nIn the last video I showed how agAIn recovers deleted posts. Here's where it gets them from.\n\nYou can back up a channel in the bot. It saves posts in a separate private channel, including text, photos with captions, videos, video messages and voice notes.\n\nYou can open and browse the backup right in Telegram. There's no folder to download with “video_final”, “video_final2” and 300 other files with no context.\n\nNew posts are saved automatically. You don't have to remember to copy them somewhere every time you publish.\n\nI added this so accidentally deleting a post doesn't mean digging through the camera roll and trying to piece it together from memory. If the post was backed up, agAIn can bring it back to your channel.\n\nThe video shows how to create the backup. I'd rather have it sit there unused than desperately need it one day and find it isn't there.\n\nhttps://t.me/zexeAI/62"
+    ]
+  ],
+  "zexeai-telegram-61": [
+    [
+      "⌘ agAIn / скоро\n\nанонс — время анонса\n19 ноября · 00:00 МСК\n\nнажми на отсчёт, чтобы поставить напоминание.\n\nhttps://t.me/zexeAI/61",
+      "⌘ agAIn / coming soon\n\nAnnouncement time\nNovember 19 · 12:00 a.m. Moscow time\n\nTap the countdown to set a reminder.\n\nhttps://t.me/zexeAI/61"
+    ]
+  ],
+  "zexeai-telegram-60": [
+    [
+      "⌘ agAIn — вернуть удалённое\n\nменя бесит, что случайно удалить кружок из канала можно за секунду. а вернуть его обратно — уже нет.\n\nв «недавних действиях» его ещё можно посмотреть, но кнопки «восстановить в канал» там нет. ну спасибо, хоть попрощаться дали.\n\nпоэтому я начала делать agAIn — бота, который поможет вернуть удалённое без перезаписи кружков и поисков файлов по всей галерее.\n\nтеперь это работает: находишь публикацию в боте, смотришь её, нажимаешь «восстановить» — и она снова в канале. на видео показываю весь процесс.\n\nтак можно вернуть кружки, фото, видео, текст и голосовые.\n\nесть одно условие: бот должен сохранить публикацию до удаления. она появится как новый пост — с новой датой, без прежних просмотров и реакций.\n\nпро создание резервной копии канала покажу отдельно, в следующем видео.\n\nhttps://t.me/zexeAI/60",
+      "⌘ agAIn / recover a deleted post\n\nIt drives me mad that you can delete a video message from a channel by accident in a second, and bringing it back is a whole other story.\n\nYou can still see it in Recent Actions, but there's no “Restore to channel” button. Well, thanks for letting me say goodbye, I guess.\n\nThat's why I started making agAIn, a bot that helps recover deleted posts without recording video messages again or digging through your entire camera roll.\n\nIt's working now. Find the post in the bot, check it and tap Restore. It's back in the channel. The video shows the whole process.\n\nYou can recover video messages, photos, videos, text and voice notes this way.\n\nThere's one condition. The bot has to save the post before it's deleted. It comes back as a new post, with a new date and no previous views or reactions.\n\nI'll show how to back up a channel separately in the next video.\n\nhttps://t.me/zexeAI/60"
+    ]
+  ],
+  "zexeai-telegram-56": [
+    [
+      "⌘ красивый цвет хочу. жить в салоне не хочу\n\nсохраняешь фото, узнаёшь цену, записываешься. а потом выясняется, что поддерживать этот цвет — ещё один пункт в расписании. так, а вот это в планы не входило.\n\nя бы до записи спросила, что будет после первого визита:\n\n→ как будет выглядеть цвет, когда отрастут корни?\n→ как часто его придётся обновлять и сколько это стоит?\n→ какой уход нужен дома — и что из этого у меня уже есть?\n\nесли ты готова приходить раз в несколько месяцев, скажи об этом сразу. вместе с пожеланием «хочу вот такой оттенок». это тоже часть запроса.\n\nа мастер может показать варианты и объяснить разницу: где понадобятся более частые визиты, а где можно сделать перерыв подольше. так человеку проще выбрать под свою жизнь.\n\nи попроси фото похожего окрашивания спустя время, если у мастера они есть. интересно же, как с этим ходить между визитами.\n\nкрасивый цвет — да. неожиданная вторая аренда за его поддержание — хотелось бы обсудить заранее.\n\nannual_cost = first_visit + sum(followups)\n\nhttps://t.me/zexeAI/56",
+      "⌘ Great color, fewer salon trips\n\nYou save a photo, get a quote, book an appointment. Then you find out keeping that color is one more thing on your calendar. That wasn't part of the plan.\n\nBefore booking, I'd ask what happens after the first visit:\n\n→ What will the color look like when the roots grow out?\n→ How often does it need refreshing and how much does that cost?\n→ What care does it need at home, and what do I already have?\n\nIf you can only come in every few months, say so up front along with “I'd like this shade.” That's part of the brief too.\n\nYour colorist can show you some options and explain the difference. Some need more visits, others can go longer between appointments. That makes it easier to choose something that fits your life.\n\nAsk for a photo of a similar color a while after the appointment, if your colorist has one. It's worth seeing what it'll look like between visits.\n\nGreat color, yes. A surprise second rent payment to keep it looking good? I'd like to talk about that in advance.\n\nannual_cost = first_visit + sum(followups)\n\nhttps://t.me/zexeAI/56"
+    ]
+  ],
+  "zexeai-telegram-54": [
+    [
+      "Видеокружок\n\nhttps://t.me/zexeAI/54",
+      "Video message\n\nhttps://t.me/zexeAI/54"
+    ],
+    [
+      "Публикация в Telegram\n\nhttps://t.me/zexeAI/54",
+      "Telegram post\n\nhttps://t.me/zexeAI/54"
+    ]
+  ],
+  "zexeai-telegram-50": [
+    [
+      "⌘ откуда у hAIr эти цвета\n\nдля дизайна hAIr я взяла за основу японскую книгу Санзо Вада «A Dictionary of Color Combinations». она как раз на картинке.\n\nмне нравится смотреть, как цвета меняются рядом друг с другом. отдельно оттенок может вообще не цеплять, а потом добавляешь к нему второй — всё, нравится, беру.\n\nвот, например, тёплый оранжевый и глубокий синий. из таких сочетаний и собираю цветовую основу приложения.\n\nдальше уже примеряю их к макетам: что оставить фоном, чем выделить кнопку, как различать направления «волосы» и «брови».\n\nхочется, чтобы цвет помогал ориентироваться: открыл экран, увидел нужный блок, понял, куда нажать. и чтобы на всё это было приятно смотреть, конечно.\n\n:root {\n  --accent: #f99d1b;\n  --ink: #12354e;\n}\n\nhttps://t.me/zexeAI/50",
+      "⌘ Where hAIr gets its colors\n\nI based hAIr's design on the Japanese book A Dictionary of Color Combinations by Sanzo Wada. That's the book in the picture.\n\nI like seeing how colors change next to each other. A shade might do nothing for me on its own, and then I put another one beside it and think, “Yes, I'm using that.”\n\nWarm orange and deep blue, for example. Pairings like these are the basis for the app's palette.\n\nThen I try them in the layouts. Which should be the background? What should I use to make a button stand out? How do I tell the Hair and Brows sections apart?\n\nI'd like color to help you find your way. Open a screen, spot the section you need, and know where to tap. It should be nice to look at, of course.\n\n:root {\n  --accent: #f99d1b;\n  --ink: #12354e;\n}\n\nhttps://t.me/zexeAI/50"
+    ]
+  ],
+  "zexeai-telegram-47": [
+    [
+      "⌘ «я красилась в коричневый»\n\n— какой краской?\n— не помню.\n— а оттенок?\n— коричневый.\n— номер оттенка?\n— у него был номер?\n\nзнакомая ситуация?\n\nлюди могут годами красить волосы, менять бренды, смешивать оттенки, а потом не помнить даже название последней краски.\n\nиногда помнят цвет коробки, девушку на упаковке и в каком магазине покупали. но не то, что было внутри.\n\nи это проблема не только для мастера. история окрашиваний напрямую влияет на то, что можно сделать с волосами дальше.\n\n«я один раз красилась в тёмный» и «я два года красилась в тёмный каждый месяц» — две совершенно разные истории, даже если сейчас волосы выглядят одинаково.\n\nпоэтому маленькая привычка: фотографируйте краску, сохраняйте номер оттенка и дату окрашивания. если красились в салоне — попросите мастера записать формулу.\n\nпамять может подвести. пигмент в волосах — остаться.\n\nи нет, «коробка вроде была золотая» — это не название оттенка.\n\nassert None is not False\n\nhttps://t.me/zexeAI/47",
+      "⌘ “I dyed it brown”\n\n“Which dye?”\n“I don't remember.”\n“What shade?”\n“Brown.”\n“What was the shade number?”\n“It had a number?”\n\nSound familiar?\n\nPeople can spend years coloring their hair, changing brands and mixing shades, only to forget the name of the last dye they used.\n\nSometimes they remember the color of the box, the woman on the packaging and which shop they bought it from, but not what was inside.\n\nThat's a problem for more than just the colorist. Your color history affects what you can do with your hair next.\n\n“I dyed it dark once” and “I dyed it dark every month for two years” are completely different histories, even if the hair looks the same now.\n\nHere's a small habit to try. Take a picture of the dye and save the shade number and date. If you go to a salon, ask your colorist to write down the formula.\n\nYour memory can fail you. The pigment can stay right there in your hair.\n\nAnd no, “I think the box was gold” isn't a shade name.\n\nassert None is not False\n\nhttps://t.me/zexeAI/47"
+    ]
+  ],
+  "zexeai-telegram-46": [
+    [
+      "⌘ одна краска. два разных результата.\n\nподруга покрасилась в идеальный холодный коричневый. ты узнала бренд, купила тот же оттенок, повторила всё по инструкции.\n\nу неё — красивый холодный цвет. у тебя — рыжина, пятна или вообще почти ничего не изменилось.\n\nвопрос: что пошло не так?\n\nдело не обязательно в краске. просто у вас разные волосы. и речь не только о натуральном цвете.\n\nнапример, у подруги до окрашивания был осветлённый блонд, а у тебя — несколько слоёв тёмной краски за последние два года.\n\nодин и тот же краситель на такой базе может дать совершенно разный результат.\n\nволосы не обнуляются после каждого окрашивания. старый искусственный пигмент может оставаться в длине, осветлённые участки иначе воспринимают цвет, а пористые концы иногда окрашиваются интенсивнее остальных волос.\n\nпоэтому знать номер краски недостаточно. важно понимать, на какие волосы её собираются наносить.\n\nи именно поэтому мастер спрашивает, чем ты красилась раньше, даже если это было год назад.\n\nформулу можно повторить. чужую историю волос — нет.\n\nresult = analyse(case, theory)\n\nhttps://t.me/zexeAI/46",
+      "⌘ Same dye, different results\n\nYour friend dyes her hair the perfect cool brown. You find out the brand, buy the same shade and follow the instructions exactly.\n\nShe gets a lovely cool color. Yours turns brassy, goes patchy, or barely changes at all.\n\nSo what went wrong?\n\nIt doesn't have to be the dye. You have different hair, and it's about more than your natural color.\n\nSay your friend started with lightened blonde hair, while yours has a few layers of dark dye from the last two years.\n\nThe same dye can give completely different results on those starting colors.\n\nYour hair doesn't reset after every color treatment. Old artificial pigment can stay in the lengths, lightened areas can take color differently, and porous ends can sometimes absorb more color than the rest of the hair.\n\nSo the dye number by itself isn't enough. It matters what hair you're putting it on.\n\nThat's why your colorist asks what you've used before, even if it was a year ago.\n\nYou can copy a formula. You can't copy someone else's hair history.\n\nresult = analyse(case, theory)\n\nhttps://t.me/zexeAI/46"
+    ]
+  ],
+  "zexeai-telegram-42": [
+    [
+      "⌘ а вот и hAIr\n\nпоказываю, как будет выглядеть приложение на телефоне, планшете и компьютере. мне уже хочется нажать «начать» и всё потыкать.\n\nна входе выбираешь, зачем пришла. хочешь разобраться в окрашивании с нуля — идёшь в обучение. уже работаешь с волосами — выбираешь режим мастера.\n\nу новичка дальше будут объяснения и примеры, у мастера — работа с формулами и история клиентов. чтобы каждый мог заниматься своей задачей.\n\nна картинке пока макеты стартового экрана. hAIr ещё в разработке, а это первый взгляд на то, как всё будет выглядеть.\n\n<meta name=\"viewport\"\n  content=\"width=device-width,\n  initial-scale=1, viewport-fit=cover\">\n\nhttps://t.me/zexeAI/42",
+      "⌘ Here comes hAIr\n\nHere's how the app will look on a phone, tablet and computer. I already want to press Start and tap on everything.\n\nFirst you choose what you're here for. Want to learn about color from scratch? Pick the learning mode. Already working with hair? Pick the professional mode.\n\nBeginners get explanations and examples. Professionals get tools for formulas and client histories. Each can get on with what they came to do.\n\nThese are mockups of the opening screen. hAIr is still in development, and this is a first look at how it'll all feel.\n\n<meta name=\"viewport\"\n  content=\"width=device-width,\n  initial-scale=1, viewport-fit=cover\">\n\nhttps://t.me/zexeAI/42"
+    ]
+  ],
+  "zexeai-telegram-36": [
+    [
+      "⌘ navigation.exe\n\nпосты и проекты — чтобы не искать по всему каналу.\n\n○ ну что, привет (https://t.me/zexeAI/5)\n→ zexeai.dpdns.org (https://zexeai.dpdns.org/)\n\n────────────\n01 / hAIr🫥\n\nпро окрашивание: для новичков и мастеров.\n\nпро приложение\n→ что я делаю и для кого (https://t.me/zexeAI/6)\n→ как выглядит hAIr (https://t.me/zexeAI/42)\n→ откуда эти цвета (https://t.me/zexeAI/50)\n\nперед окрашиванием\n→ как объяснить «хочу как на фото (https://t.me/zexeAI/23)\n→ одна краска, разный результат (https://t.me/zexeAI/46)\n→ если не помнишь, чем красилась (https://t.me/zexeAI/47)\n→ визиты, уход и расходы (https://t.me/zexeAI/56)\n\n────────────\n02 / agAIn ↗ открыть бота (https://t.me/agAIn_app)\n\nрезервные копии каналов и возврат удалённых постов.\nуже можно пользоваться.\n\n□ знакомство и запуск (https://t.me/zexeAI/64)\n□ как вернуть удалённый пост (https://t.me/zexeAI/60)\n□ как сделать резервную копию (https://t.me/zexeAI/62)\n\n────────────\n03 / PULP. ↗ открыть игру (https://t.me/PULPnews_bot)\n\nигра, в которой новости становятся материалом для лепки.\nможно попробовать тестовую версию.\n\n△ новости — в шредер (https://t.me/zexeAI/68)\n△ обновление и три языка (https://t.me/zexeAI/69)\n\n────────────\n04 / santAI ↗ открыть игру (https://t.me/SECRETsantai_bot)\n\nтайный санта для своих — обмен подарками в Telegram.\n\n❄︎ тайный санта, хо-хо-хо (https://t.me/zexeAI/72)\n❄︎ запуск — можно играть (https://t.me/zexeAI/73)\n❄︎ спросить и не спалиться (https://t.me/zexeAI/74)\n❄︎ санта теперь ходит с вами (https://t.me/zexeAI/78)\n❄︎ санта теперь полиглот — 18 языков (https://t.me/zexeAI/79)\n\n────────────\nещё в канале:\n\n○ моя работа для конкурса Telegram (https://t.me/zexeAI/65)\n○ подаюсь на конкурсы — где уже есть проекты (https://t.me/zexeAI/76)\n○ у меня теперь есть сайт (https://t.me/zexeAI/80)\n\n────────────\nвопросы, идеи или что-то не работает?  \n\n➤ написать мне (https://t.me/zexeAI?direct)\n\n# entry point\n\nhttps://t.me/zexeAI/36",
+      "⌘ navigation.exe\n\nPosts and projects, so you don't have to look through the entire channel.\n\n○ Well, hello (https://t.me/zexeAI/5)\n→ zexeai.dpdns.org (https://zexeai.dpdns.org/)\n\n────────────\n01 / hAIr🫥\n\nHair color for beginners and professionals.\n\nAbout the app\n→ What I'm making and who it's for (https://t.me/zexeAI/6)\n→ What hAIr looks like (https://t.me/zexeAI/42)\n→ Where the colors come from (https://t.me/zexeAI/50)\n\nBefore coloring\n→ How to explain “I want it like this photo” (https://t.me/zexeAI/23)\n→ Same dye, different results (https://t.me/zexeAI/46)\n→ When you don't remember which dye you used (https://t.me/zexeAI/47)\n→ Appointments, maintenance and cost (https://t.me/zexeAI/56)\n\n────────────\n02 / agAIn ↗ Open the bot (https://t.me/agAIn_app)\n\nChannel backups and recovery for deleted posts.\nAvailable now.\n\n□ Introduction and launch (https://t.me/zexeAI/64)\n□ How to recover a deleted post (https://t.me/zexeAI/60)\n□ How to create a backup (https://t.me/zexeAI/62)\n\n────────────\n03 / PULP. ↗ Open the game (https://t.me/PULPnews_bot)\n\nA game where news becomes something to sculpt with.\nYou can try the test version now.\n\n△ Send the news to the shredder (https://t.me/zexeAI/68)\n△ Update and three languages (https://t.me/zexeAI/69)\n\n────────────\n04 / santAI ↗ Open the game (https://t.me/SECRETsantai_bot)\n\nSecret Santa for your group, a gift exchange in Telegram.\n\n❄︎ Secret Santa, ho ho ho (https://t.me/zexeAI/72)\n❄︎ Launch day (https://t.me/zexeAI/73)\n❄︎ Ask without giving it away (https://t.me/zexeAI/74)\n❄︎ Santa follows you around (https://t.me/zexeAI/78)\n❄︎ Santa speaks 18 languages (https://t.me/zexeAI/79)\n\n────────────\nAlso on the channel:\n\n○ My entry for the Telegram contest (https://t.me/zexeAI/65)\n○ Contest applications and where the projects are listed (https://t.me/zexeAI/76)\n○ I have a website now (https://t.me/zexeAI/80)\n\n────────────\nQuestions, ideas, or something not working?\n\n➤ Message me (https://t.me/zexeAI?direct)\n\n# entry point\n\nhttps://t.me/zexeAI/36"
+    ]
+  ],
+  "zexeai-telegram-23": [
+    [
+      "⌘ мне как на фотке\n\nсохраняешь фотку, показываешь мастеру: «мне вот так». ну всё, вроде объяснила.\n\nтолько тебе могли понравиться светлые пряди у лица, а мастер увидел запрос на светлый цвет по всей длине. смотрите на одну картинку, представляете разное.\n\nпоэтому к фотке очень помогает одна фраза: «вот здесь мне нравится...»\n\n→ оттенок, но темнее, чем на фото.\n→ светлые пряди у лица, а остальное хочу оставить тёмным.\n→ мягкий переход между цветами, без резкой границы.\n\nи сразу понятнее, что именно хочется повторить. можно даже обвести нужное место на фото. да, прямо пальцем в редакторе, никакой красивой презентации не надо.\n\nесли ты мастер, попробуй спросить: «а что здесь нравится больше всего?» особенно когда человек принёс пять фотографий и на всех будто разный цвет. возможно, общее там всё-таки есть — просто он пока не знает, как это назвать.\n\nещё полезно показать, что точно не нравится. фраза «вот такой яркий рыжий не хочу» иногда объясняет пожелание лучше, чем десять раз сказать «ну, натуральный».\n\nв hAIr я хочу учить в том числе этому: замечать разницу между оттенками, понимать, что тебе нравится, и постепенно находить для этого слова. с такого тоже начинается умение разбираться в цвете.\n\ntarget = (\n    case.target_level,\n    case.target_tone,\n    case.technique,\n)\n\nhttps://t.me/zexeAI/23",
+      "⌘ I want it like the photo\n\nYou save a picture and tell your colorist, “I want this.” That feels like you've explained it.\n\nMaybe you liked the lighter strands around the face and the colorist heard “lighter from roots to ends.” You're looking at the same picture and imagining two different things.\n\nOne phrase helps a lot: “What I like here is…”\n\n→ The shade, but I'd like it darker than the picture.\n→ The lighter strands around the face. I'd keep the rest dark.\n→ The soft transition between the colors, without a harsh line.\n\nThat makes it much clearer what you actually want to recreate. You can even circle the part you mean. Just use your finger in the photo editor. No fancy presentation required.\n\nIf you're a colorist, try asking “What do you like most about this?” Especially when someone brings you five photos that seem to show five different colors. They might all have something in common that the client can't quite name yet.\n\nIt helps to show what you definitely don't like, too. Saying “I don't want copper this bright” can be more useful than saying “natural” ten times.\n\nI want hAIr to teach people this as well. Notice the differences between shades, work out what you like, and find the words for it over time. That's another way to start understanding color.\n\ntarget = (\n    case.target_level,\n    case.target_tone,\n    case.technique,\n)\n\nhttps://t.me/zexeAI/23"
+    ]
+  ],
+  "zexeai-telegram-6": [
+    [
+      "⌘ короче, я делаю hAIr\n\nсмотришь на тюбик краски: 7/16. ну окей, а что я вообще сейчас выбрала? что значат эти цифры и какой цвет получится на моих волосах?\n\nя хочу, чтобы в этом можно было разобраться с нуля. поэтому делаю hAIr — с обучением для новичков и отдельным рабочим режимом для мастеров.\n\nв приложении будет два режима.\n\n→ для себя — учиться с нуля.\nчто такое уровень глубины тона, медный оттенок и цветовой нюанс. как читать обозначения на краске у разных брендов и от чего вообще зависит результат окрашивания.\n\nхочу выстроить это как курс внутри приложения: от понятной базы к более сложным разборам. чтобы постепенно начать самой понимать, что выбираешь и почему. даже если сейчас всё начинается с «этот цвет красивый, хочу».\n\n→ для мастера — работать с клиентами.\nбыстрее рассчитывать формулу окрашивания, сохранять историю клиента и видеть, что делали в прошлый раз. потому что искать нужную запись между «а на субботу можно?» и «я подъехала» — так себе удовольствие.\n\nпока hAIr в разработке. а здесь буду разбирать обычные вопросы про окрашивание — пригодится и тем, кто только начинает, и тем, кто уже работает с волосами.\n\nfrom beauty_calculator.hair_diagnosis.case import Case\n\nhttps://t.me/zexeAI/6",
+      "⌘ So, I'm making hAIr\n\nYou look at a tube of hair dye and it says 7/16. Okay, but what did you actually pick? What do those numbers mean, and what color will it give you?\n\nI'd like people to be able to figure that out from scratch. So I'm making hAIr, with lessons for beginners and a separate set of tools for professionals.\n\nThere will be two modes in the app.\n\n→ For yourself, to start learning.\nWhat a color level is, what copper and tonal nuances are, how to read dye labels across brands, and what affects the result.\n\nI want to build it as a course inside the app, going from an understandable foundation to more involved examples. Over time, you'll know what you're choosing and why. Even if all you've got right now is “that's a pretty color, I want it.”\n\n→ For colorists, to work with clients.\nWork out color formulas faster, save client histories, and see what you did last time. Because searching for one note between “Do you have time on Saturday?” and “I'm here!” isn't especially fun.\n\nhAIr is still in development. In the meantime I'll go through common hair color questions here, for anyone who's just getting started or already works with hair.\n\nfrom beauty_calculator.hair_diagnosis.case import Case\n\nhttps://t.me/zexeAI/6"
+    ]
+  ],
+  "zexeai-telegram-5": [
+    [
+      "⌘ ну что, привет\n\nя делаю приложения с ии и показываю их здесь. с видео, примерами и ссылками, чтобы можно было всё потыкать.\n\nмне хочется, чтобы после поста было понятно, зачем тебе вообще это приложение. потому что «смотрите, я сделала» — прекрасно, конечно. а пользоваться им для чего?\n\nпоэтому здесь будут и мои проекты, и полезные разборы по их темам. то, что пригодится, даже если ничего скачивать и запускать ты сегодня не собиралась.\n\nможно пробовать, задавать вопросы и писать, если что-то неудобно. особенно последнее — из этого иногда вырастает следующая идея.\n\nвопросы, идеи или «вот тут неудобно» — пишите мне сюда (https://t.me/zexeAI?direct). это личные сообщения каналу.\n\nпроекты и ссылки — в закрепе (https://t.me/zexeAI/36).\n\nif __name__ == \"__main__\":\n    main()\n\nhttps://t.me/zexeAI/5",
+      "⌘ Well, hello\n\nI make apps with AI and show them here, with videos, examples and links so you can actually try things out.\n\nI want you to know what an app is for after reading a post. “Look what I made” is great and all, but what would you actually use it for?\n\nSo there will be projects here, along with useful posts about the things they cover. Stuff you can use even if you weren't planning to download or launch an app today.\n\nYou can try things, ask questions and tell me when something's hard to use. Especially that last one. Sometimes it turns into the next idea.\n\nQuestions, ideas, or “this part is awkward”? Message me here (https://t.me/zexeAI?direct), in the channel's direct messages.\n\nProjects and links are in the pinned post (https://t.me/zexeAI/36).\n\nif __name__ == \"__main__\":\n    main()\n\nhttps://t.me/zexeAI/5"
+    ]
+  ]
+}
+const publishedReviewsEnglish = {
+  "e35e99a07b8dfd5fc911625e139da811": {
+    "message": [
+      "оч крутой дизайн+механика, хочется здесь остаться и все потыкать, посмотреть!^_^",
+      "Really cool design and mechanics. I want to stick around and tap on everything to see what happens! ^_^"
+    ]
+  },
+  "933c41f59202bf364504d561eb2c7787": {
+    "message": [
+      "Теперь я хочу себе 4й айфон.. как будто окунаюсь в другой мир, круто!!",
+      "Now I want an iPhone 4… It feels like stepping into another world. So cool!!"
+    ]
+  }
+}
+
+function translatePublishedNote(note, translations) {
+  if (!note.id.startsWith('zexeai-telegram-')) return note
+  const entry = translations[note.id]?.find(([original]) => original === note.content)
+  return entry ? { ...note, content: entry[1] } : note
+}
+
+function installEnglishNotes(source) {
+  if (!source.includes('"notes.telegram-import.v1"') || source.includes('function translatePublishedNote(')) return source
+  const localization = /=([\w$]+)=>\{if\(![\w$]+\)return \1;const ([\w$]+)=[\w$]+\.find\(([\w$]+)=>\3\.id===\1\.id&&\3\.ru===\1\.content\);return \2\?\{\.\.\.\1,content:\2\.en\}:\1\}/g
+  if ([...source.matchAll(localization)].length !== 1) throw new Error('Could not identify the Notes content localization.')
+  const updated = source.replace(localization, (original, note) =>
+    original.slice(0, -note.length - 1) + 'translatePublishedNote(' + note + ',publishedNotesEnglish)}')
+  return translatePublishedNote.toString() + '\nconst publishedNotesEnglish=' +
+    JSON.stringify(publishedNotesEnglish) + ';\n' + updated
+}
+
+function renderReviewTranslation(text, review, field, translations, originals) {
+  const entry = translations[review.id]?.[field]
+  if (!entry || entry[0] !== review[field]) return
+  const key = review.id + ':' + field
+  const toggle = document.createElement('button')
+  toggle.className = 'review-language-toggle'
+  toggle.type = 'button'
+
+  function show() {
+    const original = originals.has(key)
+    text.textContent = entry[original ? 0 : 1]
+    text.lang = original ? 'ru' : 'en'
+    toggle.textContent = original ? 'Show English translation' : 'Translated · Show original'
+  }
+
+  toggle.addEventListener('click', () => {
+    if (originals.has(key)) originals.delete(key)
+    else originals.add(key)
+    show()
+  })
+  text.after(toggle)
+  show()
+}
+
+const guestbookTranslationStyle = `
+.review-language-toggle {
+  min-block-size: 32px;
+  margin-block-start: .16rem;
+  padding: .22rem 0;
+  background: none;
+  border: 0;
+  color: #493074;
+  font: inherit;
+  font-size: .76rem;
+  text-decoration: underline;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.review-language-toggle:focus-visible { outline: 1px solid #493074; outline-offset: 2px; }
+`
+
+function installEnglishGuestbook(client) {
+  const scriptPath = join(client, 'guestbook', 'live.js')
+  const source = readFileSync(scriptPath, 'utf8')
+  if (source.includes('function renderReviewTranslation(')) return
+  const message = 'item.append(icon, header, message)'
+  const reply = 'reply.append(author, renderDate(review.replyAt), content)'
+  if (source.split(message).length !== 2 || source.split(reply).length !== 2) {
+    throw new Error('Could not identify the guestbook review and reply.')
+  }
+  const prefix = renderReviewTranslation.toString() + '\nconst publishedReviewsEnglish=' +
+    JSON.stringify(publishedReviewsEnglish) + ';\nconst originals = new Set();\n'
+  writeFileSync(scriptPath, prefix + source
+    .replace(message, message + '\n      if (english) renderReviewTranslation(message, review, "message", publishedReviewsEnglish, originals)')
+    .replace(reply, reply + '\n        if (english) renderReviewTranslation(content, review, "reply", publishedReviewsEnglish, originals)'))
+
+  const stylePath = join(client, 'guestbook', 'purple', 'purple.css')
+  writeFileSync(stylePath, readFileSync(stylePath, 'utf8') + guestbookTranslationStyle)
+  const pagePath = join(client, 'en', 'guestbook', 'index.html')
+  const page = readFileSync(pagePath, 'utf8')
+  const version = createHash('sha256').update(prefix + guestbookTranslationStyle).digest('hex').slice(0, 12)
+  writeFileSync(pagePath, page.replace(/(\/guestbook\/(?:live\.js|purple\/purple\.css))"/g, '$1?v=' + version + '"'))
+}
+
 export function installSantaiMirrorUpdates(client) {
   const gallery = join(client, 'zexeai', 'gallery')
   for (const extension of ['mp4', 'jpg']) {
@@ -1420,9 +1673,10 @@ export function installSantaiMirrorUpdates(client) {
   }
   transformPhoneModules(client, source => {
     const updated = startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
-    return installMirrorLanguageControls(stabilizeHomeIcons(installPortfolioNavigation(updated)))
+    return installEnglishNotes(installMirrorLanguageControls(stabilizeHomeIcons(installPortfolioNavigation(updated))))
   })
   installMirrorLanguageBootstrap(client)
+  installEnglishGuestbook(client)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
