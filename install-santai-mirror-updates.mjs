@@ -1483,6 +1483,40 @@ function installMirrorLanguageBootstrap(client) {
   }
 }
 
+function bindEarlyDemoBack(selector, message) {
+  if (window.parent === window) return
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || !event.target.closest?.(selector)) return
+    event.preventDefault()
+    window.parent.postMessage(message, window.location.origin)
+  })
+}
+
+function installEarlyDemoBack(client) {
+  const demos = [
+    ['again/index.html', '.chat-header .back', 'zexeai:again:close'],
+    ['pulp/ru.html', '.pulp-header .pulp-back', 'zexeai:pulp:close'],
+    ['pulp/en.html', '.pulp-header .pulp-back', 'zexeai:pulp:close'],
+  ]
+  for (const [route, selector, message] of demos) {
+    const path = join(client, 'zexeai', route)
+    const html = readFileSync(path, 'utf8')
+    const charset = /<meta\s+charset=["'][^"']+["'][^>]*>/i
+    if (html.includes('id="zexeai-early-demo-back"')) continue
+    if (!charset.test(html)) throw new Error('Could not install the demo Back handler in ' + route)
+    const handler = '<script id="zexeai-early-demo-back">(' + bindEarlyDemoBack.toString() +
+      ')(' + JSON.stringify(selector) + ',' + JSON.stringify(message) + ');</script>'
+    writeFileSync(path, html.replace(charset, tag => tag + '\n' + handler))
+  }
+}
+
+function versionEmbeddedDemoPages(source) {
+  return source
+    .replace('/zexeai/again/index.html?v=steady-backup${', '/zexeai/again/index.html?v=steady-backup-back${')
+    .replace('/zexeai/pulp/${yb()?"en":"ru"}.html?v=review-actions`', '/zexeai/pulp/${yb()?"en":"ru"}.html?v=review-actions-back`')
+}
+
 const publishedNotesEnglish = {
   "zexeai-telegram-80": [
     [
@@ -1894,9 +1928,11 @@ export function installSantaiMirrorUpdates(client) {
   }
   transformPhoneModules(client, source => {
     const updated = startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
-    return installEnglishNotes(installMirrorLanguageControls(stabilizeHomeIcons(installPortfolioNavigation(updated))))
+    const navigation = installPortfolioNavigation(versionEmbeddedDemoPages(updated))
+    return installEnglishNotes(installMirrorLanguageControls(stabilizeHomeIcons(navigation)))
   })
   installMirrorLanguageBootstrap(client)
+  installEarlyDemoBack(client)
   installEnglishGuestbook(client)
 }
 
