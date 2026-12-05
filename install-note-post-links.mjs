@@ -710,7 +710,7 @@ function hasZexeaiBackControl(container, { camera = false } = {}) {
   const enclosingWindow = container.ownerDocument.defaultView
   const region = container.getBoundingClientRect()
   const scale = region.width / (container.offsetWidth || region.width)
-  const backLabel = /^(?:[←‹❮]\s*)?(?:(?:назад|домой|вернуться|back|home)(?:\s|$)|к (?:альбому|видео|записям)$|альбомы$|albums$|папки$|mailboxes$|playlists$)/iu
+  const backLabel = /^(?:[←‹❮]\s*)?(?:(?:назад|домой|вернуться|back|home)(?:\s|$)|(?:к (?:альбому|видео|записям)|альбомы|albums|папки|mailboxes|playlists|сообщения|messages|voice memos)$)/iu
   const backArtwork = /\/(?:button2|button-wp4|back-button(?:-wp2?)?|back-wp-3|navigation-item-back|notesback|button-back-ipod2?|uinavigationbar(?:defaultback|blacktranslucentback|backarrow))\.png/i
   for (const control of container.querySelectorAll('button, a[href], [role="button"]')) {
     if (control.matches('[data-zexeai-back], :disabled') || control.closest('[hidden], [aria-hidden="true"]')) continue
@@ -718,11 +718,12 @@ function hasZexeaiBackControl(container, { camera = false } = {}) {
     if (!box.width || !box.height || box.top < region.top - 3 * scale || box.top > region.top + 100 * scale) continue
     const isCameraExit = camera && control.matches('#close')
     if (!isCameraExit && (box.left < region.left - 3 * scale || box.left > region.left + region.width * .42)) continue
-    const label = control.getAttribute('aria-label') || control.getAttribute('title') || control.textContent
+    const label = (control.getAttribute('aria-label') || control.getAttribute('title') || control.textContent).trim()
+    const dismissesDialog = /^(?:отмена|cancel)$/iu.test(label) && control.closest('dialog, [role="dialog"]')
     const hasBackArtwork = backArtwork.test(control.getAttribute('style') ?? '') ||
       Array.from(control.querySelectorAll('img[src], [style*="url("]'))
       .some(asset => backArtwork.test((asset.getAttribute('src') ?? '') + (asset.getAttribute('style') ?? '')))
-    if (!isCameraExit && !backLabel.test(label.trim()) && !hasBackArtwork) continue
+    if (!isCameraExit && !dismissesDialog && !backLabel.test(label) && !hasBackArtwork) continue
     if (!enclosingWindow || enclosingWindow.getComputedStyle(control).visibility === 'hidden') continue
     const atCenter = container.ownerDocument.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
       .find(element => !element.closest('[data-zexeai-back]'))
