@@ -1160,6 +1160,56 @@ function installTelegramWall(source) {
       JSON.stringify(telegramPollConfig.map(poll=>poll.id)) + '.includes(new URLSearchParams(window.location.search).get("poll")))return qy;')
 }
 
+function createPortfolioNavigation(activeApp, currentEntry, backAction, launch, returnHome) {
+  function open(app, entry, sourceEntry = currentEntry()) {
+    const origin = activeApp()
+    const previousBack = backAction()
+    const returnToOrigin = origin && (() => launch(origin, false, sourceEntry, previousBack))
+    launch(app, false, entry, returnToOrigin)
+  }
+
+  function back() {
+    const returnToOrigin = backAction()
+    if (returnToOrigin) returnToOrigin()
+    else returnHome()
+  }
+
+  return { open, back }
+}
+
+function installPortfolioNavigation(source) {
+  if (!source.includes('function renderTelegramPoll(') || source.includes('function createPortfolioNavigation(')) return source
+
+  // Extend the existing SpringBoard launch and back handlers. The system Home
+  // control and the navigation within each app keep their original handlers.
+  const replacements = [
+    ['const oe=(de,xe=!0,Ue)=>{', 'const oe=(de,xe=!0,Ue,returnToOrigin)=>{'],
+    ['const ze=o();u(de.bundleId===Gm&&(ze==null?void 0:ze.bundleId)===Nm?ze:void 0),', ''],
+    ['C(0),s(Ue),a(de),', 'C(0),s(Ue),u(()=>returnToOrigin),a(de),'],
+    ['se=()=>{const de=o();if(de){', 'se=()=>{const de=o();if(de){u(void 0);'],
+    ['},Je=de=>{if(!i()||b()!==0)return;', '},portfolioNavigation=createPortfolioNavigation(o,l,d,oe,se),backToSource=portfolioNavigation.back,Je=de=>{if(!i()||b()!==0)return;'],
+    ['Ue.slug===de);xe&&oe(xe,!1)},Ke=de=>{const xe=Ii(Wm);xe&&oe(xe,!1,de)},Pe=()=>{const de=Ii(cc);de&&oe(de,!1)}',
+      'Ue.slug===de);xe&&portfolioNavigation.open(xe)},Ke=de=>{const xe=Ii(Wm);xe&&portfolioNavigation.open(xe,de)},Pe=()=>portfolioNavigation.back()'],
+    ['c(gV,{onBack:se,onOpenProject:ve})', 'c(gV,{onBack:portfolioNavigation.back,onOpenProject:ve})'],
+    ['onBack:()=>{const Ve=d();Ve?oe(Ve,!1):se()}', 'onBack:portfolioNavigation.back'],
+    ['onBack:se,onReview:()=>ie(Ve.slug)', 'onBack:backToSource,onReview:()=>ie(Ve.slug)'],
+    ['openPortfolioApp:bundle=>{const app=Ii(bundle);if(app)oe(app,false)},',
+      'openPortfolioApp:(bundle,guide)=>{const app=Ii(bundle);if(app)portfolioNavigation.open(app,void 0,{settingsGuide:guide})},get initialGuide(){return l()?.settingsGuide},'],
+    ['appGuide.render(C,e.openPortfolioApp,', 'appGuide.render(C,bundle=>e.openPortfolioApp(bundle,C),'],
+    ['})(e.findPortfolioApp,document.documentElement.lang==="en",me);const[t,i]=H(He.root)',
+      '})(e.findPortfolioApp,document.documentElement.lang==="en",me);const[t,i]=H(appGuide.byId.has(e.initialGuide)?e.initialGuide:He.root)'],
+    ['V=zt("Домой","Home"),U=zt("Домой","Home")', 'V=zt("Назад","Back"),U=zt("Назад","Back")'],
+  ]
+
+  for (const [previous, next] of replacements) {
+    if (source.split(previous).length !== 2) {
+      throw new Error('Could not identify the existing portfolio navigation: ' + previous)
+    }
+    source = source.replace(previous, () => next)
+  }
+  return createPortfolioNavigation.toString() + '\n' + source
+}
+
 function addVirtualPhoneFootnote(source) {
   const message = 'Wi-Fi, оператор и геолокация работают внутри виртуального телефона на сайте.'
   if (source.includes(message)) return source
@@ -1234,7 +1284,7 @@ export function installSantaiMirrorUpdates(client) {
   }
   transformPhoneModules(client, source => {
     const updated = startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
-    return stabilizeHomeIcons(updated)
+    return stabilizeHomeIcons(installPortfolioNavigation(updated))
   })
 }
 
