@@ -1357,13 +1357,34 @@ export function installMirrorCopy(client) {
   transformPhoneModules(client, updateMirrorCopy)
 }
 
+
+function startMusicDirectly(source) {
+  if (source.includes('yi=qb(!0)') || !source.includes('asset:"zexeai/music/play/')) return source
+  // Start the song within the triggering gesture. A suspended AudioContext
+  // must not prevent the music element from playing or receiving volume changes.
+  const edits = [
+    ['yi=qb(),qf=Ar', 'yi=qb(!0),qf=Ar'],
+    ['qb=()=>{const[e,t]=H(Bi.stopped)', 'qb=(nativeOutput=!1)=>{const[e,t]=H(Bi.stopped)'],
+    [
+      'await Ws(),m(w);try{await w.play(),f(Bi.playing)}catch{f(Bi.blocked)}',
+      'if(nativeOutput){w.volume=v;w.muted=v===0}else{await Ws();m(w)}try{await w.play();f(Bi.playing)}catch{f(Bi.blocked)}'
+    ],
+    ['l&&(l.volume=v)},onFinish(', 'l&&(l.volume=v,nativeOutput&&(l.muted=v===0))},onFinish(']
+  ]
+  for (const [before, after] of edits) {
+    if (source.split(before).length !== 2) throw new Error('Could not identify the Music audio player.')
+    source = source.replace(before, () => after)
+  }
+  return source
+}
+
 export function installSantaiMirrorUpdates(client) {
   const gallery = join(client, 'zexeai', 'gallery')
   for (const extension of ['mp4', 'jpg']) {
     const name = squareSantaiClip + '.' + extension
     copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
   }
-  transformPhoneModules(client, source => installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
+  transformPhoneModules(client, source => startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source)))))))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
