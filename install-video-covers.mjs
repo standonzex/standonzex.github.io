@@ -74,6 +74,16 @@ const controlsStyle = `
 .portfolio-videos-player[data-expanded] { position: fixed; inset: 0; z-index: 10; }
 `
 
+const photoToolbarStyle = `
+.device-fullscreen [data-zexeai-photo-toolbar] { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+[data-zexeai-photo-toolbar] .relative.flex.w-full {
+  display: grid;
+  grid-template-columns: 1fr .5fr 1fr 1fr 1.5fr;
+  height: 100%;
+}
+[data-zexeai-photo-toolbar] button { align-self: stretch; }
+`
+
 function setPortfolioVideoCover(video, layer, poster) {
   if (!poster) return
   layer.style.setProperty('--video-cover', 'url(' + JSON.stringify(poster) + ')')
@@ -194,6 +204,104 @@ function connectMirrorVideoViews(source) {
   return source.replace(localEndpoint, JSON.stringify(mirrorVideoViews))
 }
 
+function enableAlbumSwipe(layer, isPhoto, step) {
+  if (!isPhoto) return
+  layer.style.touchAction = 'pan-y pinch-zoom'
+  let start
+  let cancelTap = false
+  layer.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return
+    cancelTap = false
+    if (event.pointerType === 'touch') {
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    }
+  })
+  layer.addEventListener('pointercancel', event => {
+    if (start?.id === event.pointerId) start = undefined
+  })
+  layer.addEventListener('pointerup', event => {
+    if (start?.id !== event.pointerId) return
+    const horizontal = event.clientX - start.x
+    const vertical = event.clientY - start.y
+    start = undefined
+    if (Math.abs(horizontal) < 40 || Math.abs(horizontal) < Math.abs(vertical) * 1.4) return
+    cancelTap = true
+    step(horizontal < 0 ? 1 : -1)
+  })
+  layer.addEventListener('click', event => {
+    if (!cancelTap) return
+    cancelTap = false
+    event.stopImmediatePropagation()
+    event.preventDefault()
+  }, true)
+}
+
+// Pages ships a prebuilt phone bundle. Match each Photos control once so a
+// new bundle cannot silently drop any of these fixes.
+function updatePhotoAlbums(source) {
+  if (!source.includes('key:"Places",icon:"Places_Photos"')) return source
+  const edits = [
+    [
+      /var ([\w$]+)=[\w$]+\(\),([\w$]+)=\1\.firstChild;return \2\.\$\$click=[\w$]+,[\w$]+\(\2,[\w$]+\([\w$]+,\{get when\(\)\{return ([\w$]+)\.asset\.mediaType==="video"\}/g,
+      (original, _element, layer, props) => {
+        const step = source.match(/icon:"UIButtonBarPreviousSlide",get enabled\(\)\{return [\w$]+\(\)>0\},onClick:\(\)=>([\w$]+)\(-1\)/)?.[1]
+        if (!step) throw new Error('The album swipe target could not be identified.')
+        return original.replace('return ' + layer + '.$$click=', 'return enableAlbumSwipe(' + layer +
+          ',' + props + '.asset.mediaType==="image",' + step + '),' + layer + '.$$click=')
+      },
+    ],
+    [
+      /\{get when\(\)\{return!([\w$]+)\.embeddedVideo\},get children\(\)\{var ([\w$]+)=[\w$]+\(\),[\w$]+=\2\.firstChild,[\s\S]*?;return ([\w$]+)\([\w$]+,[\w$]+\([\w$]+,\{icon:"UIButtonBarAction",label:"Download"/g,
+      (original, _props, toolbar, append) =>
+        original.replace(';return ' + append + '(', ';return ' + toolbar + '.setAttribute("data-zexeai-photo-toolbar",""),' + append + '(')
+          .replace('label:"Download"', 'get label(){return document.documentElement.lang==="en"?"Download photo":"Скачать фото"}'),
+    ],
+    [
+      /[\w$]+\([\w$]+,[\w$]+\([\w$]+,\{get icon\(\)\{return [\w$]+\(\)\?"UIButtonBarPause":"UIButtonBarPlay"\},get enabled\(\)\{return [\w$]+\.asset\.mediaType==="video"\},get label\(\)\{return [^}]+\},onClick:[\w$]+\}\),[\w$]+\),/g,
+      '',
+    ],
+    [
+      /[\w$]+\([\w$]+,[\w$]+\([\w$]+,\{icon:"UIButtonBarTrash"\}\),null\),/g,
+      '',
+    ],
+    [
+      /icon:"UIButtonBar(Previous|Next)Slide",get enabled\(\)\{/g,
+      (original, direction) => {
+        const title = direction === 'Previous' ? ['Previous photo', 'Предыдущее фото'] : ['Next photo', 'Следующее фото']
+        return 'icon:"UIButtonBar' + direction + 'Slide",get label(){return document.documentElement.lang==="en"?' +
+          JSON.stringify(title[0]) + ':' + JSON.stringify(title[1]) + '},get enabled(){'
+      },
+      2,
+    ],
+    [
+      /([\w$]+)\.\$\$click=\(\)=>\{var [\w$]+;([\w$]+)\.enabled!==!1&&[^}]+\},[\s\S]*?\.label,[\w$]+=\`\$\{\2\.enabled===!1\?[\w$]+:1\}\`;return /g,
+      (original, button, props) => original.slice(0, -'return '.length) + button + '.disabled=' + props + '.enabled===!1;return ',
+    ],
+    [
+      /,get showAction\(\)\{return [\w$]+\(\)===[\w$]+\}(?=,onBack:)/g,
+      '',
+    ],
+    [
+      /[\w$]+\([\w$]+,[\w$]+\([\w$]+,\{get when\(\)\{return [\w$]+\(\)!==[\w$]+\},get children\(\)\{var [\w$]+=[\w$]+\(\);return [\w$]+\([\w$]+,[\w$]+\([\w$]+,\{get selected\(\)\{return [\w$]+\(\)\},onSelect:[\w$]+\}\)\),[\w$]+\}\}\),[\w$]+\),/g,
+      '',
+    ],
+    [
+      /[\w$]+\(\)===[\w$]+\?"0":\`\$\{[\w$]+\.tabBarHeight\}px\`/g,
+      '"0"',
+    ],
+  ]
+  let updated = source
+  for (const [pattern, replacement, expected = 1] of edits) {
+    if ([...updated.matchAll(pattern)].length !== expected) {
+      throw new Error('The photo album controls could not be located: ' + pattern)
+    }
+    updated = updated.replace(pattern, replacement)
+  }
+  const style = 'const photoToolbarStyle=document.createElement("style");photoToolbarStyle.textContent=' +
+    JSON.stringify(photoToolbarStyle) + ';document.head.append(photoToolbarStyle);'
+  return enableAlbumSwipe.toString() + '\n' + style + '\n' + updated
+}
+
 function transformPhoneModules(client, transform) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -249,7 +357,8 @@ export function installVideoCovers(client) {
   for (const filename of Object.values(covers)) {
     copyFileSync(new URL('./' + filename, import.meta.url), join(gallery, filename))
   }
-  transformPhoneModules(client, source => connectMirrorVideoViews(updateVideoControls(updateVideoCatalog(source))))
+  transformPhoneModules(client, source =>
+    updatePhotoAlbums(connectMirrorVideoViews(updateVideoControls(updateVideoCatalog(source)))))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
