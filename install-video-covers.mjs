@@ -11,6 +11,7 @@ const covers = {
   'again-channel-backup.mp4': 'video-cover-again-backup-v1.jpg',
   'pulp-radar.mp4': 'video-cover-pulp-v1.jpg'
 }
+const mirrorVideoViews = 'https://zexeai-video-views.stsxyx.workers.dev/api/video-views'
 
 const controlsStyle = `
 .portfolio-videos-player [data-video-cover]::before {
@@ -186,6 +187,13 @@ function updateVideoCatalog(source) {
   return updated
 }
 
+function connectMirrorVideoViews(source) {
+  if (!source.includes('portfolio-videos-views')) return source
+  const localEndpoint = '"/api/video-views"'
+  if (source.split(localEndpoint).length !== 2) throw new Error('The video-view endpoint could not be identified.')
+  return source.replace(localEndpoint, JSON.stringify(mirrorVideoViews))
+}
+
 function transformPhoneModules(client, transform) {
   const home = readFileSync(join(client, 'index.html'), 'utf8')
   const entry = home.match(/src="\/assets\/(phone-[\w-]+\.js)"/)?.[1]
@@ -241,7 +249,7 @@ export function installVideoCovers(client) {
   for (const filename of Object.values(covers)) {
     copyFileSync(new URL('./' + filename, import.meta.url), join(gallery, filename))
   }
-  transformPhoneModules(client, source => updateVideoControls(updateVideoCatalog(source)))
+  transformPhoneModules(client, source => connectMirrorVideoViews(updateVideoControls(updateVideoCatalog(source))))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
