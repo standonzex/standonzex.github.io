@@ -1028,13 +1028,14 @@ function installMailQuestion(source) {
 function addVirtualPhoneFootnote(source) {
   const message = 'Wi-Fi, оператор и геолокация работают внутри виртуального телефона на сайте.'
   if (source.includes(message)) return source
-  const row = 'return { ...section, header, rows: section.id === \'apps\' ? rows : section.rows }'
-  const marker = source.indexOf(row)
-  if (marker < 0) throw new Error('Could not identify the Settings group header.')
   const translated = 'Wi-Fi, carrier, and location apply to the virtual phone on this site.'
-  return source.replace(row, () => row.slice(0, -2) +
-    ', ...(section.id === "usage" && { footnote: copy(' +
-    [message, translated].map(value => JSON.stringify(value)).join(',') + ') }) }')
+  const footnote = ', ...(section.id === "usage" && { footnote: copy(' +
+    [message, translated].map(value => JSON.stringify(value)).join(',') + ') })'
+  const header = 'header: headers[section.id] ?? section.header'
+  if (source.includes(header)) return source.replace(header, () => header + footnote)
+  const row = "return { ...section, header, rows: section.id === 'apps' ? rows : section.rows }"
+  if (!source.includes(row)) throw new Error('Could not identify the Settings group header.')
+  return source.replace(row, () => row.slice(0, -2) + footnote + ' }')
 }
 
 function updateMirrorCopy(source) {
