@@ -265,6 +265,7 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
 
   effect(() => {
     const day = selected()
+    const scroll = root.closest('.gs-scroll-view')
     if (archive()) {
       root.replaceChildren(
         ...(upcoming.length
@@ -275,27 +276,18 @@ function renderCalendarAgenda(effect, today, selected, archive, events, copy) {
           : []),
         ...(!upcoming.length && !past.length ? [note(copy('Вех пока нет.', 'No milestones yet.'))] : [])
       )
+      scroll?.scrollTo(0, 0)
       return
     }
 
     const matches = events.filter(event => event.date === dateKey(day))
-    const dateHeading = heading(formatter.format(day))
-    if (matches.length) {
-      root.replaceChildren(dateHeading, ...matches.map(event => eventCard(event, false)))
-      return
-    }
-
-    const suggestion = upcoming[0] ?? past[0]
-    const empty = note(copy('На эту дату событий нет.', 'No milestones for this date.'))
-    root.replaceChildren(dateHeading, empty)
-    if (suggestion) {
-      root.append(
-        heading(upcoming.length
-          ? copy('Ближайшее событие', 'Next event')
-          : copy('Последняя веха', 'Latest milestone')),
-        eventCard(suggestion, true)
-      )
-    }
+    root.replaceChildren(
+      heading(formatter.format(day)),
+      ...(matches.length
+        ? matches.map(event => eventCard(event, false))
+        : [note(copy('На эту дату событий нет.', 'No milestones for this date.'))])
+    )
+    scroll?.scrollTo(0, 0)
   })
   return root
 }
