@@ -12,6 +12,140 @@ const covers = {
   'pulp-radar.mp4': 'video-cover-pulp-v1.jpg'
 }
 
+const controlsStyle = `
+.portfolio-videos-player [data-video-cover]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000 var(--video-cover) center / contain no-repeat;
+  pointer-events: none;
+}
+.portfolio-videos-player [data-video-cover] > button { z-index: 2; }
+.portfolio-videos-scrubber { z-index: 3; }
+.portfolio-videos-scrubber > button { width: 44px; }
+.portfolio-videos-scrubber input[type=range] {
+  height: 38px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.portfolio-videos-scrubber input::-webkit-slider-runnable-track {
+  height: 7px;
+  border: 1px solid #111;
+  border-radius: 4px;
+  background: linear-gradient(to right, #d52426 var(--video-progress, 0%), #444 var(--video-progress, 0%));
+  box-shadow: inset 0 1px 1px #090909, 0 1px 0 #555;
+}
+.portfolio-videos-scrubber input::-webkit-slider-thumb { margin-top: -5px; }
+.portfolio-videos-scrubber input::-moz-range-track {
+  height: 5px;
+  border: 1px solid #111;
+  border-radius: 4px;
+  background: linear-gradient(to right, #d52426 var(--video-progress, 0%), #444 var(--video-progress, 0%));
+  box-shadow: inset 0 1px 1px #090909, 0 1px 0 #555;
+}
+.portfolio-videos-fullscreen {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  mask: none;
+  background:
+    linear-gradient(currentColor, currentColor) top left / 6px 2px,
+    linear-gradient(currentColor, currentColor) top left / 2px 6px,
+    linear-gradient(currentColor, currentColor) top right / 6px 2px,
+    linear-gradient(currentColor, currentColor) top right / 2px 6px,
+    linear-gradient(currentColor, currentColor) bottom left / 6px 2px,
+    linear-gradient(currentColor, currentColor) bottom left / 2px 6px,
+    linear-gradient(currentColor, currentColor) bottom right / 6px 2px,
+    linear-gradient(currentColor, currentColor) bottom right / 2px 6px;
+  background-repeat: no-repeat;
+}
+.portfolio-videos-player:fullscreen, .portfolio-videos-player[data-expanded] {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: black;
+}
+.portfolio-videos-player[data-expanded] { position: fixed; inset: 0; z-index: 10; }
+`
+
+function setPortfolioVideoCover(video, layer, poster) {
+  if (!poster) return
+  layer.style.setProperty('--video-cover', 'url(' + JSON.stringify(poster) + ')')
+  layer.setAttribute('data-video-cover', '')
+  function clearCover() {
+    layer.removeAttribute('data-video-cover')
+    video.removeEventListener('playing', clearCover)
+    video.removeEventListener('seeking', clearCover)
+  }
+  video.addEventListener('playing', clearCover)
+  video.addEventListener('seeking', clearCover)
+}
+
+async function togglePortfolioVideoScreen(video, button) {
+  const player = video?.closest('.portfolio-videos-player')
+  if (!player) return
+  if (document.fullscreenElement === player) {
+    await document.exitFullscreen().catch(() => {})
+    return
+  }
+  if (player.hasAttribute('data-expanded')) {
+    player.removeAttribute('data-expanded')
+    button.setAttribute('aria-pressed', 'false')
+    return
+  }
+  if (document.fullscreenEnabled && player.requestFullscreen) {
+    function updateFullscreenButton() {
+      const expanded = document.fullscreenElement === player
+      button.setAttribute('aria-pressed', String(expanded))
+      if (!expanded) player.removeEventListener('fullscreenchange', updateFullscreenButton)
+    }
+    player.addEventListener('fullscreenchange', updateFullscreenButton)
+    try {
+      await player.requestFullscreen()
+      updateFullscreenButton()
+      return
+    } catch {
+      player.removeEventListener('fullscreenchange', updateFullscreenButton)
+    }
+  }
+  if (typeof video.webkitEnterFullscreen === 'function') {
+    try {
+      video.webkitEnterFullscreen()
+      return
+    } catch {}
+  }
+  player.setAttribute('data-expanded', '')
+  button.setAttribute('aria-pressed', 'true')
+}
+
+function updateVideoControls(source) {
+  if (!source.includes('class=portfolio-videos-scrubber')) return source
+  const fullscreen = /\(\)=>\{var ([\w$]+);if\(!([\w$]+)\)return;const ([\w$]+)=\2;if\(\3\.requestFullscreen\)\{[\s\S]*?\(\1=\3\.webkitEnterFullscreen\)==null\|\|\1\.call\(\3\)\}/g
+  const poster = /([\w$]+)!==([\w$]+)\.t&&([\w$]+)\(([\w$]+),"poster",\2\.t=\1\),([\w$]+)!==\2\.a&&\3\(\4,"aria-label",\2\.a=\5\)/g
+  const fullscreenMatches = [...source.matchAll(fullscreen)]
+  const posterMatches = [...source.matchAll(poster)]
+  const playerRender = source.slice(fullscreenMatches[0]?.index, posterMatches[0]?.index)
+  const layer = playerRender.match(/var [\w$]+=[\w$]+\(\),([\w$]+)=[\w$]+\.firstChild;return \1\.\$\$click=[\w$]+,/)
+  const embedded = playerRender.match(/([\w$]+)\.embeddedVideo&&[\w$]+\([\w$]+\.currentTarget\.currentTime\)/)
+  if (fullscreenMatches.length !== 1 || posterMatches.length !== 1 || !layer || !embedded) {
+    throw new Error('The embedded video controls could not be identified.')
+  }
+  const updated = source
+    .replace(fullscreen, (_, ignored, video) => 'event=>togglePortfolioVideoScreen(' + video + ',event.currentTarget)')
+    .replace(poster, (original, url, previous, property, video, label) =>
+      url + '!==' + previous + '.t&&(' + property + '(' + video + ',"poster",' + previous + '.t=' + url + '),' +
+      embedded[1] + '.embeddedVideo&&setPortfolioVideoCover(' + video + ',' + layer[1] + ',' + url + ')),' +
+      label + '!==' + previous + '.a&&' + property + '(' + video + ',"aria-label",' + previous + '.a=' + label + ')')
+  const style = 'const videoControlsStyle=document.createElement("style");videoControlsStyle.textContent=' +
+    JSON.stringify(controlsStyle) + ';document.head.append(videoControlsStyle);'
+  return setPortfolioVideoCover.toString() + '\n' + togglePortfolioVideoScreen.toString() + '\n' + style + '\n' + updated
+}
+
 function updateVideoCatalog(source) {
   if (!source.includes('file:"durov-contest.mp4"')) return source
   let updated = source
@@ -84,7 +218,7 @@ export function installVideoCovers(client) {
   for (const filename of Object.values(covers)) {
     copyFileSync(new URL('./' + filename, import.meta.url), join(gallery, filename))
   }
-  transformPhoneModules(client, updateVideoCatalog)
+  transformPhoneModules(client, source => updateVideoControls(updateVideoCatalog(source)))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
