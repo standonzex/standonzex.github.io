@@ -86,6 +86,24 @@ function setPortfolioVideoCover(video, layer, poster) {
   video.addEventListener('seeking', clearCover)
 }
 
+function seekPortfolioVideo(video, position, updatePosition) {
+  if (!video) return
+  if (video.readyState) {
+    pendingVideoSeeks.delete(video)
+    video.currentTime = position
+  } else {
+    if (!pendingVideoSeeks.has(video)) {
+      video.addEventListener('loadedmetadata', () => {
+        const queued = pendingVideoSeeks.get(video)
+        pendingVideoSeeks.delete(video)
+        if (queued !== undefined) video.currentTime = queued
+      }, { once: true })
+    }
+    pendingVideoSeeks.set(video, position)
+  }
+  updatePosition(position)
+}
+
 async function togglePortfolioVideoScreen(video, button) {
   const player = video?.closest('.portfolio-videos-player')
   if (!player) return
@@ -127,23 +145,28 @@ function updateVideoControls(source) {
   if (!source.includes('class=portfolio-videos-scrubber')) return source
   const fullscreen = /\(\)=>\{var ([\w$]+);if\(!([\w$]+)\)return;const ([\w$]+)=\2;if\(\3\.requestFullscreen\)\{[\s\S]*?\(\1=\3\.webkitEnterFullscreen\)==null\|\|\1\.call\(\3\)\}/g
   const poster = /([\w$]+)!==([\w$]+)\.t&&([\w$]+)\(([\w$]+),"poster",\2\.t=\1\),([\w$]+)!==\2\.a&&\3\(\4,"aria-label",\2\.a=\5\)/g
+  const seek = /\.\$\$input=([\w$]+)=>\{!([\w$]+)\|\|!Number\.isFinite\(\2\.duration\)\|\|\(\2\.currentTime=\1\.currentTarget\.valueAsNumber,([\w$]+)\(\2\.currentTime\)\)\}/g
   const fullscreenMatches = [...source.matchAll(fullscreen)]
   const posterMatches = [...source.matchAll(poster)]
   const playerRender = source.slice(fullscreenMatches[0]?.index, posterMatches[0]?.index)
   const layer = playerRender.match(/var [\w$]+=[\w$]+\(\),([\w$]+)=[\w$]+\.firstChild;return \1\.\$\$click=[\w$]+,/)
   const embedded = playerRender.match(/([\w$]+)\.embeddedVideo&&[\w$]+\([\w$]+\.currentTarget\.currentTime\)/)
-  if (fullscreenMatches.length !== 1 || posterMatches.length !== 1 || !layer || !embedded) {
+  if (fullscreenMatches.length !== 1 || posterMatches.length !== 1 || [...source.matchAll(seek)].length !== 1 || !layer || !embedded) {
     throw new Error('The embedded video controls could not be identified.')
   }
   const updated = source
     .replace(fullscreen, (_, ignored, video) => 'event=>togglePortfolioVideoScreen(' + video + ',event.currentTarget)')
+    .replace(seek, (_, event, video, update) =>
+      '.$$input=' + event + '=>seekPortfolioVideo(' + video + ',' + event + '.currentTarget.valueAsNumber,' + update + ')')
     .replace(poster, (original, url, previous, property, video, label) =>
       url + '!==' + previous + '.t&&(' + property + '(' + video + ',"poster",' + previous + '.t=' + url + '),' +
       embedded[1] + '.embeddedVideo&&setPortfolioVideoCover(' + video + ',' + layer[1] + ',' + url + ')),' +
       label + '!==' + previous + '.a&&' + property + '(' + video + ',"aria-label",' + previous + '.a=' + label + ')')
   const style = 'const videoControlsStyle=document.createElement("style");videoControlsStyle.textContent=' +
     JSON.stringify(controlsStyle) + ';document.head.append(videoControlsStyle);'
-  return setPortfolioVideoCover.toString() + '\n' + togglePortfolioVideoScreen.toString() + '\n' + style + '\n' + updated
+  return 'const pendingVideoSeeks=new WeakMap();\n' +
+    [setPortfolioVideoCover, seekPortfolioVideo, togglePortfolioVideoScreen].map(helper => helper.toString()).join('\n') +
+    '\n' + style + '\n' + updated
 }
 
 function updateVideoCatalog(source) {

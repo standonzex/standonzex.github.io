@@ -1218,13 +1218,32 @@ function startMusicDirectly(source) {
   return source
 }
 
+function stabilizeHomeIcons(source) {
+  if (!source.includes('WallpaperIconShadow') || !source.includes('iconLabelSpacing')) return source
+  const tile = '<div class=relative style=z-index:1><img alt class="relative block w-full"'
+  const dock = /g\(([\w$]+),c\(([\w$]+),\{get jiggling\(\)\{return [\w$]+\.editing\},onOpenProjects:/g
+  if (source.split(tile).length !== 3 || [...source.matchAll(dock)].length !== 1) {
+    throw new Error('The SpringBoard icon and Dock templates could not be identified.')
+  }
+  const stableTile = '<div class=relative style="z-index:1;aspect-ratio:1"><img alt class="absolute inset-0 block h-full w-full object-contain"'
+  const styles = 'const homeDockStyle=document.createElement("style");homeDockStyle.textContent=' +
+    JSON.stringify('.device-fullscreen [data-zexeai-home-dock]{translate:0 calc(-26px - env(safe-area-inset-bottom))}') +
+    ';document.head.append(homeDockStyle);\n'
+  return styles + source
+    .replaceAll(tile, stableTile)
+    .replace(dock, (original, element) => element + '.setAttribute("data-zexeai-home-dock",""),' + original)
+}
+
 export function installSantaiMirrorUpdates(client) {
   const gallery = join(client, 'zexeai', 'gallery')
   for (const extension of ['mp4', 'jpg']) {
     const name = squareSantaiClip + '.' + extension
     copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
   }
-  transformPhoneModules(client, source => startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source)))))))
+  transformPhoneModules(client, source => {
+    const updated = startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
+    return stabilizeHomeIcons(updated)
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
