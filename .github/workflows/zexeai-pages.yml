@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [telegram-album-layout-overlay.tar.gz, visit-memory-overlay.tar.gz, camera-gallery-return.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [telegram-details-layout-overlay.tar.gz, visit-memory-overlay.tar.gz, camera-gallery-return.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -129,9 +129,9 @@ jobs:
           test -s site/assets/zexeai-visit-memory-v1.js
       - name: Apply the new Telegram profile layout
         run: |
-          echo "dd4488745827e60224d17344585e9d91d4ae40aff78bf21b2648a8047c6891b8  telegram-album-layout-overlay.tar.gz" | sha256sum -c -
+          echo "24b996d2eb73dd64467e680208e8253bfce3abe99d2ff07828667a7911c70c66  telegram-details-layout-overlay.tar.gz" | sha256sum -c -
           mkdir telegram-layout-build
-          tar -xzf telegram-album-layout-overlay.tar.gz -C telegram-layout-build
+          tar -xzf telegram-details-layout-overlay.tar.gz -C telegram-layout-build
           node telegram-layout-build/install-telegram-layout.mjs site
           test -s site/zexeai/telegram-orange-bag.jpg
           test -s site/zexeai/telegram-rainbow-window.jpg
