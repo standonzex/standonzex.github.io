@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [visit-memory-overlay.tar.gz, camera-permission-controls.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [telegram-layout-overlay.tar.gz, visit-memory-overlay.tar.gz, camera-permission-controls.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -127,6 +127,12 @@ jobs:
           tar -xzf visit-memory-overlay.tar.gz -C visit-build
           node visit-build/install-visit-memory.mjs site
           test -s site/assets/zexeai-visit-memory-v1.js
+      - name: Apply the new Telegram profile layout
+        run: |
+          echo "561dc228452a616cd3f1e87a25340b189eb323ffc1420c05d8d3772e640f9923  telegram-layout-overlay.tar.gz" | sha256sum -c -
+          mkdir telegram-layout-build
+          tar -xzf telegram-layout-overlay.tar.gz -C telegram-layout-build
+          node telegram-layout-build/install-telegram-layout.mjs site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
