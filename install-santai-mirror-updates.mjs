@@ -816,6 +816,7 @@ function createMailQuestion(root, english) {
   }
   let composer
   let openingButton
+  let returnToCaller
   let covered = []
   let sending = false
   let sent = false
@@ -893,7 +894,11 @@ function createMailQuestion(root, english) {
         delete status.dataset.error
         delete status.dataset.success
       }
-      if (openingButton?.isConnected) openingButton.focus()
+      if (returnToCaller) {
+        const goBack = returnToCaller
+        returnToCaller = undefined
+        goBack()
+      } else if (openingButton?.isConnected) openingButton.focus()
     }
     close.addEventListener('click', dismiss)
     panel.addEventListener('keydown', event => {
@@ -952,11 +957,12 @@ function createMailQuestion(root, english) {
     return {panel, close, topic, message}
   }
 
-  function open(initialTopic = '') {
+  function open(initialTopic = '', onClose) {
     composer ??= build()
     if (composer.panel.isConnected) return
     if (!composer.message.value) composer.topic.value = initialTopic
     openingButton = document.activeElement
+    returnToCaller = onClose
     covered = [...root.children].filter(element => !element.inert)
     for (const element of covered) element.inert = true
     root.append(composer.panel)
@@ -1011,18 +1017,247 @@ function installMailQuestion(source) {
   if (!frame || !folderState || !mail.includes(action) || !toolbar.test(mail)) throw new Error('Could not connect the Mail composer.')
   const [entry, root] = frame
   mail = mail.replace(entry, () => entry.replace(
-    ';return ', () => ';const mailQuestion=(' + createMailQuestion.toString() + ')(' + root + ',document.documentElement.lang==="en");return '
+    ';return ', () => ';const mailQuestion=(' + createMailQuestion.toString() + ')(' + root + ',document.documentElement.lang==="en")' +
+      ";if(e.initialWallMail)queueMicrotask(()=>{const entry=e.initialWallMail;if(!WALL_ROOT.isConnected)return;if(entry.mode===\"compose\"){mailQuestion.open(entry.topic,e.onReturnToWall);return}const folder=mailFolders.findByTopic(entry.topic);if(!folder)return;setMailFolder(folder);if(entry.id===\"sample-pulp\"){if(folder.threads[0])h(folder.threads[0]);return}refreshMailThreads().then(letters=>{const letter=letters.find(item=>item.id===entry.id);if(WALL_ROOT.isConnected&&letter)h(letter)})});return ".replaceAll('WALL_ROOT', root)
   ))
   const [oldState, signal] = folderState
   const publishedState = '[mailFolder,setMailFolder]=' + signal + '(),[publishedMail,setPublishedMail]=' + signal + '([]),' +
     'mailFolderTopic=()=>{const name=mailFolder()?.name.toLowerCase();return ["santai","again","pulp"].includes(name)?name:""},' +
-    'refreshMailThreads=()=>(' + readPublishedMail.toString() + ')(document.documentElement.lang==="en").then(setPublishedMail).catch(()=>{}),' +
+    'refreshMailThreads=()=>(' + readPublishedMail.toString() + ')(document.documentElement.lang==="en").then(letters=>{setPublishedMail(letters);return letters}).catch(()=>[]),' +
     'openMailFolder=folder=>{setMailFolder(folder);refreshMailThreads()},' +
     'mailThreads=()=>mailFolder()?[...publishedMail().filter(letter=>letter.topic===mailFolderTopic()),...mailFolder().threads]:[],'
   mail = mail.replace(oldState, () => publishedState)
     .replace(action, () => 'mailQuestion.withAction(mailFolders.list(openMailFolder))')
     .replace(toolbar, original => original + ',onRefresh:refreshMailThreads,onCompose:()=>mailQuestion.open(mailFolderTopic())')
-  return source.slice(0, folders) + mail + source.slice(end)
+  const folderReturn = "return { title: copy('Папки', 'Mailboxes'), of: copy('из', 'of'), heading, list }"
+  const previousBack = 'get back(){return a()?mailFolder()?.back:mailFolder()?mailFolders.title:void 0},get stepping(){return a()!==void 0},onBack:()=>a()?l(void 0):setMailFolder(void 0)'
+  const previousInit = 'sz=e=>{const[t,i]=H(),[n,o]=H(!1),[a,l]=H(),[s,d]=H(new Set),'
+  const prefix = source.slice(0, folders)
+  if (!mail.includes(folderReturn) || !mail.includes(previousBack) || !prefix.endsWith(previousInit)) {
+    throw new Error('Could not connect Mail to the Telegram wall.')
+  }
+  mail = mail
+    .replace(folderReturn, () => folderReturn.slice(0, -2) + ', findByTopic: topic => folders.find(folder => folder.name.toLowerCase() === topic) }')
+    .replace(previousBack, () => 'get back(){return e.initialWallMail?.mode==="thread"?"Telegram":a()?mailFolder()?.back:mailFolder()?mailFolders.title:void 0},get stepping(){return a()!==void 0},onBack:()=>e.initialWallMail?.mode==="thread"?e.onReturnToWall():a()?l(void 0):setMailFolder(void 0)')
+  return prefix.slice(0, -previousInit.length) + previousInit.replace('H(!1)', 'H(Boolean(e.initialWallMail))') + mail + source.slice(end)
+}
+
+function renderTelegramWall(props, data, english, styleText) {
+  const copy = (ru, en) => english ? en : ru
+  const wallApi = 'https://zexeai-guestbook.stsxyx.workers.dev'
+  const node = (tag, className, text) => {
+    const element = document.createElement(tag)
+    if (className) element.className = className
+    if (text) element.textContent = text
+    return element
+  }
+  const title = text => node('h2', 'tw-strip', text)
+  const action = (text, handler, className = 'tw-link') => {
+    const control = node('button', className, text)
+    control.type = 'button'
+    control.addEventListener('click', handler)
+    return control
+  }
+  const link = (text, url, className = '') => {
+    const anchor = node('a', className, text)
+    anchor.href = url
+    return anchor
+  }
+  const image = (src, alt = '') => {
+    const img = node('img')
+    img.src = src
+    img.alt = alt
+    img.draggable = false
+    return img
+  }
+  if (!document.getElementById('zexeai-telegram-wall-css')) {
+    const css = node('style', '', styleText)
+    css.id = 'zexeai-telegram-wall-css'
+    document.head.append(css)
+  }
+  const photoModal = node('dialog', 'tw-photo-dialog')
+  const large = image(data.asset('ZexePortrait'), data.profileName)
+  const closePhoto = action(copy('Закрыть', 'Close'), () => photoModal.close())
+  photoModal.append(large, closePhoto)
+  photoModal.addEventListener('click', event => {
+    if (event.target === photoModal) photoModal.close()
+  })
+  function photoButton(src, alt, className) {
+    const button = action('', () => {
+      large.src = src
+      large.alt = alt
+      photoModal.showModal()
+    }, className)
+    button.setAttribute('aria-label', alt)
+    button.append(image(src, alt))
+    return button
+  }
+  function demoLink(project, label, className) {
+    const anchor = link(label, (english ? '/en' : '') + '/projects/' + project + '/', className)
+    anchor.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !props.onOpenProject) return
+      event.preventDefault()
+      props.onOpenProject(project)
+    })
+    return anchor
+  }
+
+  const page = node('div')
+  const topline = node('header', 'tw-topline')
+  topline.append(node('strong', '', 'zexeAI'), node('span', '', data.profile.handle))
+  const container = node('div', 'tw-container')
+  const profile = node('div', 'tw-profile')
+  const avatar = node('div')
+  const channel = link(copy('Открыть канал', 'Open channel'), data.profile.channel, 'tw-channel')
+  channel.target = '_blank'
+  channel.rel = 'noopener noreferrer'
+  avatar.append(photoButton(data.asset('ZexePortrait'), data.profileName, 'tw-portrait'), channel)
+
+  const identity = node('section', 'tw-identity')
+  const photos = node('div', 'tw-photos')
+  for (const photo of data.photos) photos.append(photoButton(photo.src, photo.alt))
+  identity.append(node('h1', '', data.profileName), node('p', '', copy(data.profile.status, 'I build bots, games, and tools.')),
+    title(copy('Фотографии', 'Photos')), photos)
+  profile.append(avatar, identity)
+
+  const columns = node('div', 'tw-columns')
+  const projects = node('aside', 'tw-projects')
+  projects.append(title(copy('Мои проекты', 'My projects')))
+  for (const project of data.projects) {
+    const row = demoLink(project.slug, project.name)
+    row.prepend(image(data.asset(project.icon)))
+    projects.append(row)
+  }
+
+  const wall = node('section', 'tw-wall')
+  const post = node('article', 'tw-post')
+  const byline = node('div', 'tw-byline')
+  const author = node('div')
+  const date = node('time', '', copy('20 ноября', 'November 20'))
+  date.dateTime = '2026-11-20'
+  author.append(node('strong', '', data.profileName), date)
+  byline.append(image(data.asset('ZexePortrait')), author)
+  const media = node('figure')
+  media.append(image('/zexeai/pulp/pulp-workshop.webp', copy('Шредер «Моль» в веб-демо PULP', 'The Moth shredder in the PULP web demo')))
+  const controls = node('div', 'tw-actions')
+  const ask = action(copy('Задать вопрос', 'Ask a question'), () => props.onOpenMail({wallMail:true, mode:'compose', topic:'pulp'}))
+  const error = node('p', 'tw-feedback')
+  error.hidden = true
+  let liked = false
+  let count = null
+  let visitor
+  let sending = false
+  try {
+    visitor = localStorage.getItem('zexeai.wall.visitor')
+    liked = localStorage.getItem('zexeai.wall.pulp-liked') === '1'
+  } catch {}
+  if (!/^[a-f0-9]{32}$/.test(visitor ?? '')) {
+    visitor = crypto.randomUUID().replaceAll('-', '')
+    try { localStorage.setItem('zexeai.wall.visitor', visitor) } catch {}
+  }
+
+  function redrawLike() {
+    like.textContent = copy('Мне нравится', 'Like') + (count ? ' ' + count : '')
+    like.setAttribute('aria-pressed', String(liked))
+  }
+
+  const like = action('', async () => {
+    if (sending) return
+    sending = true
+    like.disabled = true
+    error.hidden = true
+    try {
+      const result = await fetch(wallApi + '/wall/pulp-shredder/likes', {
+        method:'POST', credentials:'omit', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({visitor, liked:!liked}), signal:AbortSignal.timeout(10000)
+      })
+      if (!result.ok) throw new Error('Could not save reaction')
+      const state = await result.json()
+      if (typeof state.liked !== 'boolean' || !Number.isSafeInteger(state.count)) throw new Error('Invalid reaction')
+      liked = state.liked
+      count = state.count
+      try { localStorage.setItem('zexeai.wall.pulp-liked', liked ? '1' : '0') } catch {}
+      redrawLike()
+    } catch {
+      error.textContent = copy('Не получилось сохранить отметку. Попробуй ещё раз.', 'Could not save your like. Try again.')
+      error.hidden = false
+    } finally {
+      sending = false
+      like.disabled = false
+    }
+  }, 'tw-link tw-like')
+  redrawLike()
+  fetch(wallApi + '/wall/pulp-shredder/likes', {credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(6500)})
+    .then(result => result.ok ? result.json() : null)
+    .then(state => {
+      if (count === null && !sending && Number.isSafeInteger(state?.count)) {
+        count = state.count
+        redrawLike()
+      }
+    }).catch(() => {})
+
+  controls.append(ask, like)
+  post.append(byline, node('h3', '', copy('Как работает шредер в PULP', 'How the PULP shredder works')),
+    node('p', '', copy('Пропусти газету через шредер и забери чек.', 'Feed a newspaper into the shredder and collect your receipt.')), media,
+    demoLink('pulp', copy('Попробовать демо ›', 'Try the demo ›'), 'tw-primary'), controls, error)
+
+  const body = node('section', 'tw-conversation')
+  function brief(text) {
+    const compact = text.trim().replace(/\s+/g, ' ')
+    return compact.length <= 155 ? compact : compact.slice(0, 152).trimEnd() + '…'
+  }
+  function showLetter(letter) {
+    const question = node('div', 'tw-letter-part')
+    const answer = node('div', 'tw-letter-part')
+    question.append(node('strong', '', letter.sender || copy('Гость', 'Guest')), node('p', '', brief(letter.question)))
+    answer.append(node('strong', '', data.profileName), node('p', '', brief(letter.answer)))
+    const open = action(copy('Читать в Mail ›', 'Read in Mail ›'), () => {
+      props.onOpenMail({wallMail:true, mode:'thread', topic:'pulp', id:letter.id})
+    }, 'tw-link tw-read')
+    body.replaceChildren(title(copy('Вопрос и ответ', 'Question and answer')), question, answer, open)
+  }
+  showLetter({id:'sample-pulp',sender:copy('Маша','Masha'),question:copy('Что печатает шредер?', 'What does the shredder print?'),
+    answer:copy('Чек на память о новости, которую ты отправила в шредер.', 'A receipt to remember the news story you shredded.')})
+  fetch(wallApi + '/mail/threads', {credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(6500)})
+    .then(result => result.ok ? result.json() : null)
+    .then(feed => {
+      const letter = feed?.letters?.find(item => item.topic === 'pulp' && typeof item.question === 'string' && typeof item.answer === 'string')
+      if (letter) showLetter(letter)
+    }).catch(() => {})
+  post.append(body)
+  wall.append(title(copy('Стена', 'Wall')), post)
+
+  for (const project of data.projects.filter(item => item.slug !== 'pulp')) {
+    const extra = node('article', 'tw-post tw-post-related')
+    const heading = node('h3', 'tw-related-title')
+    const story = english ? data.projectCopy[project.slug].story : project.story
+    heading.append(image(data.asset(project.icon)), node('span', '', project.name))
+    extra.append(heading, node('p', '', story), demoLink(project.slug, copy('Открыть демо ›', 'Open the demo ›')))
+    wall.append(extra)
+  }
+  columns.append(projects, wall)
+  container.append(profile, columns)
+  page.append(topline, container, photoModal)
+  return page
+}
+
+const telegramWallStyles = ".zexe-wall {\n  --wall-rule: #c4d2e1;\n  --wall-strip: #d3deec;\n  --wall-ink: #182a3e;\n  --wall-link: #285783;\n  --wall-quiet: #526378;\n  background: #fff;\n  color: var(--wall-ink);\n  font-family: Tahoma, Arial, Helvetica, sans-serif;\n  font-size: 13px;\n  line-height: 1.36;\n}\n.zexe-wall .tw-topline {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px;\n  min-height: 28px;\n  background: #d2dfed;\n  color: #263b51;\n  border-bottom: 1px solid #b4c5d8;\n  padding: 3px 12px;\n  font-size: 12px;\n}\n.zexe-wall .tw-topline strong {font-size: 14px; color: #203e60;}\n.zexe-wall .tw-container {max-width: 800px; margin: 0 auto; padding: 12px 8px 18px;}\n.zexe-wall .tw-profile {display:grid; grid-template-columns: minmax(0,30%) minmax(0,1fr); gap:7px; margin:0 3px 10px 3px;}\n.zexe-wall .tw-identity {min-width:0; padding:0 0 0 2px;}\n.zexe-wall .tw-identity h1 {font-size:21px; line-height:1.18; margin:0 0 5px; font-weight:700;}\n.zexe-wall .tw-identity p {font-size:13px; line-height:1.3; margin:0 0 7px; padding-bottom:8px; border-bottom:1px solid var(--wall-rule);}\n.zexe-wall .tw-profile .tw-portrait,.zexe-wall .tw-photos button {width:100%; aspect-ratio:1; border:1px solid #b9cada; padding:0; display:block; background:#edf3f9; overflow:hidden;}\n.zexe-wall .tw-profile .tw-portrait img,.zexe-wall .tw-photos img {width:100%; height:100%; object-fit:cover; display:block;}\n.zexe-wall .tw-channel {\n  margin-top:6px; display:block; min-height:27px; padding:5px 2px; border:1px solid #345677;\n  border-radius:1px; background:linear-gradient(#7596b5,#4b7398 50%,#3c6185);\n  color:#fff; text-align:center; text-shadow:0 -1px #385575; font-weight:700; font-size:12px;\n}\n.zexe-wall .tw-channel:hover {color:white; background:#416d96;}\n.zexe-wall .tw-strip {\n  padding:5px 7px; min-height:23px; margin:0; font-size:13px; line-height:1.2;\n  color:#284663; background:var(--wall-strip); font-weight:700; border-bottom:1px solid #becddd;\n}\n.zexe-wall .tw-photos {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin-top:6px;}\n.zexe-wall .tw-columns {display:grid; grid-template-columns:minmax(0,25.5%) minmax(0,1fr); gap:6px; align-items:start;}\n.zexe-wall .tw-projects .tw-strip {white-space:nowrap; font-size:clamp(10px,3.2vw,13px); letter-spacing:-.15px;}\n.zexe-wall .tw-projects {border:1px solid #c9d6e4; border-top:0;}\n.zexe-wall a,.zexe-wall .tw-link {color:var(--wall-link); text-decoration:none;}\n.zexe-wall a:hover,.zexe-wall .tw-link:hover {text-decoration:underline;}\n.zexe-wall .tw-projects > a {display:flex; align-items:center; gap:6px; padding:6px 4px; min-height:34px; font-size:12px; font-weight:700;}\n.zexe-wall .tw-projects img {width:25px;height:25px; flex:none;}\n.zexe-wall .tw-post {padding:8px 5px 8px; border-bottom:1px solid var(--wall-rule); min-width:0;}\n.zexe-wall .tw-byline {display:flex; align-items:center; gap:7px; margin:0 0 5px;}\n.zexe-wall .tw-byline img {width:37px; height:37px; object-fit:cover; border:1px solid #b9cada;}\n.zexe-wall .tw-byline strong {display:block; font-size:13px; color:#274c70;}\n.zexe-wall .tw-byline time {font-size:12px; color:var(--wall-quiet);}\n.zexe-wall .tw-post h3 {font-size:15px; line-height:1.21; margin:0 0 5px; font-weight:700;}\n.zexe-wall .tw-post p {margin:0 0 7px; font-size:12.5px;}\n.zexe-wall .tw-post figure {margin:0 0 4px; background:#252321; overflow:hidden;}\n.zexe-wall .tw-post figure img {width:100%; aspect-ratio:1.07; display:block; object-fit:cover; object-position:center; transform:scale(1.40); transform-origin:50% 42%;}\n.zexe-wall .tw-primary {display:inline-block; padding:2px 0 5px; text-decoration:underline;}\n.zexe-wall .tw-actions {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:2px 8px; min-height:28px;}\n.zexe-wall .tw-link {font:inherit; border:0; background:transparent; text-align:left; padding:2px 0; cursor:pointer;}\n.zexe-wall .tw-actions .tw-like {color:var(--wall-quiet);}\n.zexe-wall .tw-actions .tw-like[aria-pressed=true] {color:#285c96; font-weight:700;}\n.zexe-wall .tw-feedback {font-size:11px; color:#8b3940; margin:2px 0;}\n.zexe-wall .tw-conversation {margin:6px 0 0; border-top:1px solid var(--wall-rule);}\n.zexe-wall .tw-conversation .tw-strip {margin:5px 0 3px;}\n.zexe-wall .tw-letter-part {padding:4px 5px; overflow-wrap:anywhere;}\n.zexe-wall .tw-letter-part + .tw-letter-part {border-top:1px solid #d9e3ed;}\n.zexe-wall .tw-letter-part strong {color:#24496e;}\n.zexe-wall .tw-letter-part p {margin:2px 0 0;}\n.zexe-wall .tw-read {display:inline-block; padding:3px 5px; text-decoration:underline;}\n.zexe-wall .tw-post-related {padding-top:9px;}\n.zexe-wall .tw-post-related .tw-related-title {display:flex; align-items:center; gap:5px;}\n.zexe-wall .tw-post-related img {width:23px; height:23px;}\n.zexe-wall :focus-visible,.tw-photo-dialog :focus-visible {outline:2px solid #255686; outline-offset:1px;}\n.tw-photo-dialog {\n  max-width:min(92vw,550px); max-height:86vh; margin:auto; padding:7px; border:1px solid #335574; background:#e5edf6;\n  color:#203e60; font:13px Tahoma,Arial,sans-serif;\n}\n.tw-photo-dialog::backdrop {background:#0f2039b5;}\n.tw-photo-dialog img {display:block; width:auto; max-width:100%; max-height:73vh; object-fit:contain;}\n.tw-photo-dialog button {display:block; margin:6px 0 0 auto; padding:4px 7px; color:#285783; background:white; border:1px solid #b1c2d4;}\n@media(max-width:350px){\n  .zexe-wall .tw-identity h1{font-size:19px;}\n  .zexe-wall .tw-identity p{font-size:12px;padding-bottom:6px;margin-bottom:5px;}\n  .zexe-wall .tw-channel,.zexe-wall .tw-projects > a{font-size:11px;}\n  .zexe-wall .tw-strip{font-size:12px;padding-inline:5px;}\n  .zexe-wall .tw-projects img{width:21px;height:21px;}\n  .zexe-wall .tw-projects > a{gap:4px;}\n  .zexe-wall .tw-post h3{font-size:13px;}\n}\n"
+
+function installTelegramWall(source) {
+  if (source.includes('function renderTelegramWall(') || !source.includes('title:"Telegram"')) return source
+  const start = source.indexOf(',gV=()=>c(op,{title:"Telegram",')
+  const end = source.indexOf(';te(["click"]);var hV=', start)
+  const profile = 'c(gV,{})'
+  const mail = 'c(sz,{get author(){return N(Ki.name,"Anastasia")},threads:kX})'
+  if (start < 0 || end < 0 || source.split(profile).length !== 2 || source.split(mail).length !== 2) {
+    throw new Error('Could not connect the existing Telegram and Mail applications.')
+  }
+  const component = ',gV=props=>c(op,{title:"Telegram",get leading(){return c(pt,{title:N("‹ Назад","‹ Back"),tone:"blueGray",onClick:props.onBack})},get children(){return c(_e,{class:"telegram-profile zexe-wall h-full w-full",get children(){return (' +
+    renderTelegramWall.toString() + ')(props,{asset:me,profile:Ki,profileName:rb,photos:uV,projects:Lr,projectCopy:nb},document.documentElement.lang==="en",' +
+    JSON.stringify(telegramWallStyles) + ')}})}})'
+  return (source.slice(0, start) + component + source.slice(end))
+    .replace(profile, () => 'c(gV,{onBack:se,onOpenProject:ve,onOpenMail:entry=>{const app=Ii(AY);if(app)oe(app,!1,entry)}})')
+    .replace(mail, () => mail.slice(0, -2) + ',get initialWallMail(){return l()?.wallMail===true?l():void 0},onReturnToWall:()=>{const app=Ii(Nm);if(app)oe(app,!1)}})')
 }
 
 function addVirtualPhoneFootnote(source) {
@@ -1060,7 +1295,7 @@ export function installSantaiMirrorUpdates(client) {
     const name = squareSantaiClip + '.' + extension
     copyFileSync(new URL('./' + name, import.meta.url), join(gallery, name))
   }
-  transformPhoneModules(client, source => updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source)))))
+  transformPhoneModules(client, source => installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
