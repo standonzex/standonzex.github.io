@@ -679,7 +679,7 @@ function installHomeDockLayout(source) {
   return source
 }
 
-function createZexeaiBackButton(onBack, { folder = false, camera = false } = {}) {
+function createZexeaiBackButton(onBack, { folder = false } = {}) {
   const english = document.documentElement.lang === 'en'
   const button = document.createElement('button')
   button.type = 'button'
@@ -696,8 +696,7 @@ function createZexeaiBackButton(onBack, { folder = false, camera = false } = {})
     'border:1px solid #142336;border-top-color:#7890a7;border-radius:4px',
     'font:700 14px/1 Helvetica,Arial,sans-serif;text-shadow:0 1px 1px #0a1422',
     'box-shadow:0 1px 2px #0005,inset 0 1px #ffffff22',
-    camera ? 'height:100%;padding:0 8px;flex:none' :
-      'position:absolute;z-index:12;inset:1px auto auto 2px;height:23px;min-width:84px;padding:0 8px',
+    'position:absolute;z-index:12;inset:1px auto auto 2px;height:23px;min-width:84px;padding:0 8px',
   ].join(';')
   const chevron = document.createElement('span')
   chevron.setAttribute('aria-hidden', 'true')
@@ -707,39 +706,102 @@ function createZexeaiBackButton(onBack, { folder = false, camera = false } = {})
   return button
 }
 
-function mountZexeaiAppBack(layer, onBack) {
-  const camera = layer.querySelector('iframe[src^="/camera/"]')
-  if (!camera) {
-    layer.append(createZexeaiBackButton(onBack))
-    return
+function hasZexeaiBackControl(container, { camera = false } = {}) {
+  const enclosingWindow = container.ownerDocument.defaultView
+  const region = container.getBoundingClientRect()
+  const scale = region.width / (container.offsetWidth || region.width)
+  const backLabel = /^(?:[←‹❮]\s*)?(?:(?:назад|домой|вернуться|back|home)(?:\s|$)|к (?:альбому|видео|записям)$|альбомы$|albums$|папки$|mailboxes$|playlists$)/iu
+  const backArtwork = /\/(?:button2|button-wp4|back-button(?:-wp2?)?|back-wp-3|navigation-item-back|notesback|button-back-ipod2?|uinavigationbar(?:defaultback|blacktranslucentback|backarrow))\.png/i
+  for (const control of container.querySelectorAll('button, a[href], [role="button"]')) {
+    if (control.matches('[data-zexeai-back], :disabled') || control.closest('[hidden], [aria-hidden="true"]')) continue
+    const box = control.getBoundingClientRect()
+    if (!box.width || !box.height || box.top < region.top - 3 * scale || box.top > region.top + 100 * scale) continue
+    const isCameraExit = camera && control.matches('#close')
+    if (!isCameraExit && (box.left < region.left - 3 * scale || box.left > region.left + region.width * .42)) continue
+    const label = control.getAttribute('aria-label') || control.getAttribute('title') || control.textContent
+    const hasBackArtwork = backArtwork.test(control.getAttribute('style') ?? '') ||
+      Array.from(control.querySelectorAll('img[src], [style*="url("]'))
+      .some(asset => backArtwork.test((asset.getAttribute('src') ?? '') + (asset.getAttribute('style') ?? '')))
+    if (!isCameraExit && !backLabel.test(label.trim()) && !hasBackArtwork) continue
+    if (!enclosingWindow || enclosingWindow.getComputedStyle(control).visibility === 'hidden') continue
+    const atCenter = container.ownerDocument.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      .find(element => !element.closest('[data-zexeai-back]'))
+    if (atCenter && control.contains(atCenter)) return true
   }
-  // On a phone the Camera opens in a dialog above the SpringBoard. Put its
-  // return control in the camera title bar, beside the existing window controls.
-  const addToCamera = () => {
-    const titlebar = camera.contentDocument?.querySelector('.titlebar')
-    if (titlebar && !titlebar.querySelector('[data-zexeai-back]')) {
-      titlebar.prepend(createZexeaiBackButton(onBack, { camera: true }))
+  return false
+}
+
+function mountZexeaiAppBack(layer, onBack, dispose) {
+  const fallback = createZexeaiBackButton(onBack)
+  fallback.style.display = 'none'
+  layer.append(fallback)
+  let scheduled = 0
+  let frameRoot
+  const frameChanges = new MutationObserver(schedule)
+
+  function update() {
+    scheduled = 0
+    const frame = layer.querySelector('iframe[src^="/camera/"], iframe[src^="/zexeai/again/"], iframe[src^="/zexeai/pulp/"]')
+    const root = frame?.contentDocument?.body
+    if (frameRoot !== root) {
+      frameChanges.disconnect()
+      if (root) frameChanges.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] })
+      frameRoot = root
     }
+    const camera = frame?.getAttribute('src')?.startsWith('/camera/')
+    const hasBack = hasZexeaiBackControl(layer) || Boolean(root && hasZexeaiBackControl(root, { camera }))
+    const nextDisplay = hasBack || (frame && !root) ? 'none' : 'inline-flex'
+    if (fallback.style.display !== nextDisplay) fallback.style.display = nextDisplay
   }
-  camera.addEventListener('load', addToCamera)
-  addToCamera()
+
+  function schedule() {
+    if (!scheduled) scheduled = requestAnimationFrame(update)
+  }
+
+  const changes = new MutationObserver(records => {
+    if (records.some(record => record.target !== fallback)) schedule()
+  })
+  changes.observe(layer, {
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ['aria-hidden', 'aria-label', 'class', 'hidden', 'style'],
+  })
+  layer.addEventListener('load', schedule, true)
+  layer.addEventListener('transitionend', schedule)
+  dispose(() => {
+    changes.disconnect()
+    frameChanges.disconnect()
+    cancelAnimationFrame(scheduled)
+    layer.removeEventListener('load', schedule, true)
+    layer.removeEventListener('transitionend', schedule)
+  })
+  schedule()
 }
 
 function installAppBackButtons(source) {
-  if (!source.includes('springboard_recents') || source.includes('function mountZexeaiAppBack(')) return source
-  const physicalHome = source.match(/if\([\w$]+\(\)\)\{([\w$]+)\(!1\);return\}if\([\w$]+\(\)\)\{[\w$]+\(\);return\}if\(o\(\)\)\{([\w$]+)\(\);return\}if\(!\(\(/)
+  if (!source.includes('springboard_recents')) return source
+  const physicalHome = source.match(/return ([\w$]+)\([\w$]+\.addObserver\([\w$]+,\(\)=>\{var [\w$]+;if\([\w$]+\(\)\)\{([\w$]+)\(!1\);return\}if\([\w$]+\(\)\)\{[\w$]+\(\);return\}if\(o\(\)\)\{([\w$]+)\(\);return\}/)
+  if (!physicalHome) throw new Error('Could not identify SpringBoard home navigation.')
+  const [, cleanup, dismissKeyboard, home] = physicalHome
+  const helpers = [createZexeaiBackButton, hasZexeaiBackControl, mountZexeaiAppBack].map(fn => fn.toString()).join('\n') + '\n'
+  const previous = /function createZexeaiBackButton\(onBack, \{ folder = false(?:, camera = false)? \} = \{\}\) \{[\s\S]*?\n\}\n(?:function hasZexeaiBackControl\([^\n]+\n[\s\S]*?\n\}\n)?function mountZexeaiAppBack\(layer, onBack(?:, dispose)?\) \{[\s\S]*?\n\}\n/
+  if (previous.test(source)) {
+    const updated = source.replace(previous, () => helpers)
+    if (source.includes('function hasZexeaiBackControl(')) return updated
+    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[\w$]+\(\)\}\)/
+    if (!installedCall.test(source)) throw new Error('Could not update the installed app back controls.')
+    return updated.replace(installedCall, value => value.slice(0, -1) + `,${cleanup})`)
+  }
   const appLayer = source.match(/\]\}\}\)\),p\(([\w$]+)=>\{var [\w$]+=\x60scale\(\$\{k\(\)\}\)\x60,[\s\S]{0,170}?r\(([\w$]+),"transform"/)
   const projectFolder = source.match(/get when\(\)\{return \$\(\)\},get children\(\)\{return\[\(\(\)=>\{var [\w$]+=[\w$]+\(\);return [\w$]+\.\$\$click=\(\)=>\{m\(\)===_\.folderOffsetMax&&([\w$]+)\(\)\}/)
   const folderLaunch = source.match(/homeAction:([\w$]+),onBeginEditing:[^{}]+,onLaunch:[\w$]+,onFolderLaunch:([\w$]+)=>[\w$]+\(\2,!1\)/)
-  if (!physicalHome || !appLayer || !projectFolder || !folderLaunch) {
+  if (!appLayer || !projectFolder || !folderLaunch) {
     throw new Error('Could not identify the app and project folder navigation.')
   }
-  const [, dismissKeyboard, home] = physicalHome
   const [, , layer] = appLayer
   const [, closeFolder] = projectFolder
   const [, homeAction, project] = folderLaunch
-  return createZexeaiBackButton.toString() + '\n' + mountZexeaiAppBack.toString() + '\n' + source
-    .replace(appLayer[0], value => value.replace(')),p(', `)),mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()}),p(`))
+  return helpers + source
+    .replace(appLayer[0], value => value.replace(')),p(', `)),mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()},${cleanup}),p(`))
     .replace(projectFolder[0], value => value.replace('return[',
       `return[createZexeaiBackButton(${closeFolder},{folder:true}),`))
     .replace(folderLaunch[0], value => value.replace(`onFolderLaunch:${project}=>`,
