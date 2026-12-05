@@ -1349,18 +1349,10 @@ function stabilizeHomeIcons(source) {
 
 function initializeMirrorLanguage() {
   const preferenceKey = 'zexeai:preferred-language'
-  const lockKey = 'zexeai:language-change-from-lock'
   const page = new URL(window.location.href)
-  const english = document.documentElement.lang === 'en'
   let preference
 
   try { preference = localStorage.getItem(preferenceKey) } catch {}
-  try {
-    if (window === window.top && sessionStorage.getItem(lockKey) === '1') {
-      sessionStorage.removeItem(lockKey)
-      window[Symbol.for('zexeai.recentVisit')] = false
-    }
-  } catch {}
 
   if (page.pathname === '/') {
     const explicit = page.searchParams.get('lang')
@@ -1377,96 +1369,80 @@ function initializeMirrorLanguage() {
     }
   }
 
+  if (window === window.top && /^\/(?:en\/?)?$/.test(page.pathname) && page.searchParams.get('settings') === 'language') {
+    window[Symbol.for('zexeai.openLanguageSettings')] = true
+    page.searchParams.delete('settings')
+    window.history.replaceState(window.history.state, '', page)
+  }
+
   document.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     const link = event.target.closest?.('a[hreflang]')
     const language = link?.hreflang
     if ((language !== 'ru' && language !== 'en') || link.origin !== location.origin) return
     try { localStorage.setItem(preferenceKey, language) } catch {}
-
-    const picker = link.closest('.zexeai-language-picker')
-    if (!picker) return
-    if (language === (english ? 'en' : 'ru')) {
-      event.preventDefault()
-    } else if (picker.dataset.screen === 'lock') {
-      try { sessionStorage.setItem(lockKey, '1') } catch {}
-    }
   }, true)
 }
 
-function renderMirrorLanguagePicker(screen) {
-  const selected = document.documentElement.lang === 'en' ? 'en' : 'ru'
-  const picker = document.createElement('nav')
-  picker.className = 'zexeai-language-picker'
-  picker.dataset.screen = screen
-  picker.setAttribute('aria-label', selected === 'en' ? 'Site language' : 'Язык сайта')
-
-  for (const [language, label] of [['ru', 'Русский'], ['en', 'English']]) {
-    const link = document.createElement('a')
-    const target = new URL(location.href)
-    target.pathname = language === 'en' ? '/en/' : '/'
-    if (language === 'ru') target.searchParams.set('lang', 'ru')
-    else target.searchParams.delete('lang')
-    link.href = target.pathname + target.search + target.hash
-    link.hreflang = language
-    link.lang = language
-    link.setAttribute('aria-label', label)
-    if (language === selected) link.setAttribute('aria-current', 'true')
-    link.textContent = language.toUpperCase()
-    picker.append(link)
+function addLanguageToSettingsGuide(appGuide, english) {
+  const language = { id: 'site-language', title: english ? 'Language' : 'Язык' }
+  appGuide.byId.set(language.id, language)
+  const sections = appGuide.sections
+  appGuide.sections = (original, isRoot, accessory) => {
+    const existing = sections(original, isRoot, accessory)
+    if (!isRoot) return existing
+    return [{
+      id: language.id,
+      rows: [{ ...language, accessory, destination: language.id, value: english ? 'English' : 'Русский' }]
+    }, ...existing]
   }
-  return picker
 }
 
-const mirrorLanguageStyle = `
-.zexeai-language-picker {
-  display: flex;
-  width: max-content;
-  border: 1px solid #fff5;
-  border-radius: 7px;
-  overflow: hidden;
-  background: linear-gradient(#333c43e8, #141a20ed);
-  box-shadow: 0 1px 3px #0008, inset 0 1px #ffffff23;
-  font: 700 13px 'Helvetica Neue Local', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+function settingsLanguageChoices(english, accessories) {
+  const selected = english ? 'en' : 'ru'
+  return [{
+    id: 'site-language-choices',
+    rows: [['ru', 'Русский'], ['en', 'English']].map(([code, title]) => ({
+      id: code, title, destination: code, selected: code === selected,
+      accessory: code === selected ? accessories.checkmark : accessories.none
+    }))
+  }]
 }
-.zexeai-language-picker[data-screen=lock] { margin: 0 auto 12px; }
-.zexeai-language-picker[data-screen=home] {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
+
+function selectSettingsLanguage(language) {
+  if (language !== 'ru' && language !== 'en') return
+  try { localStorage.setItem('zexeai:preferred-language', language) } catch {}
+  if (language === document.documentElement.lang) return
+
+  const target = new URL(location.href)
+  target.pathname = language === 'en' ? '/en/' : '/'
+  target.hash = ''
+  target.searchParams.delete('poll')
+  target.searchParams.delete('cameraReturn')
+  target.searchParams.set('settings', 'language')
+  if (language === 'ru') target.searchParams.set('lang', 'ru')
+  else target.searchParams.delete('lang')
+  location.replace(target.href)
 }
-.zexeai-language-picker a {
-  display: grid;
-  place-items: center;
-  min-width: 46px;
-  min-height: 38px;
-  color: #f1f3f5;
-  text-decoration: none;
-  text-shadow: 0 1px #000;
-}
-.zexeai-language-picker a + a { border-left: 1px solid #fff4; }
-.zexeai-language-picker a[aria-current] {
-  color: #151b23;
-  text-shadow: 0 1px #fff9;
-  background: linear-gradient(#edf1f5, #aebbc8);
-}
-.zexeai-language-picker a:focus-visible { outline: 2px solid #61c7f6; outline-offset: -3px; }
-`
 
 function installMirrorLanguageControls(source) {
-  if (!source.includes('data-zexeai-home-dock') || source.includes('function renderMirrorLanguagePicker(')) return source
-  const lockSlot = 'g(z,c(D,{get when(){return!1},get children(){var S=Yj();return p(()=>F(S,"href","/portfolio/")),S}}),null),'
-  const homeSlot = 'g(Y,c(bj,{get page(){return e.page},count:Rl,get onSelect(){return e.onPageChange}})),'
-  if (source.split(lockSlot).length !== 2 || source.split(homeSlot).length !== 2) {
-    throw new Error('The language controls could not be placed on the lock screen and Home Screen.')
+  if (!source.includes('function buildPortfolioAppGuide(') || source.includes('function settingsLanguageChoices(')) return source
+  const english = 'document.documentElement.lang==="en"'
+  const guide = '})(e.findPortfolioApp,' + english + ',me);'
+  const page = '$=C=>appGuide.byId.has(C)?'
+  const startup = 't=Em(window.location.pathname),[i,n]=H('
+  const initialEntry = '[o,a]=H(t),[l,s]=H(),'
+  const patches = [
+    [guide, guide + 'addLanguageToSettingsGuide(appGuide,' + english + ');'],
+    [page, '$=C=>C==="site-language"?c(sP,{sections:settingsLanguageChoices(' + english + ',dt),onOpen:selectSettingsLanguage}):appGuide.byId.has(C)?'],
+    [startup, 'openLanguageSettings=window[Symbol.for("zexeai.openLanguageSettings")],t=openLanguageSettings?Ii(zb):Em(window.location.pathname),[i,n]=H('],
+    [initialEntry, '[o,a]=H(t),[l,s]=H(openLanguageSettings?{settingsGuide:"site-language"}:void 0),'],
+  ]
+  for (const [before, after] of patches) {
+    if (source.split(before).length !== 2) throw new Error('Could not install the language page in Settings: ' + before)
+    source = source.replace(before, () => after)
   }
-  const style = 'const mirrorLanguageStyle=document.createElement("style");mirrorLanguageStyle.textContent=' +
-    JSON.stringify(mirrorLanguageStyle) + ';document.head.append(mirrorLanguageStyle);\n'
-  return renderMirrorLanguagePicker.toString() + '\n' + style + source
-    .replace(lockSlot, 'g(z,renderMirrorLanguagePicker("lock"),null),')
-    .replace(homeSlot, () => homeSlot +
-      'g(Y,c(D,{get when(){return !$()&&!e.editing&&e.page>=1},get children(){return renderMirrorLanguagePicker("home")}}),null),')
+  return [addLanguageToSettingsGuide, settingsLanguageChoices, selectSettingsLanguage].map(String).join('\n') + '\n' + source
 }
 
 function installMirrorLanguageBootstrap(client) {
