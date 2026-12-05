@@ -1276,6 +1276,142 @@ function stabilizeHomeIcons(source) {
     .replace(dock, (original, element) => element + '.setAttribute("data-zexeai-home-dock",""),' + original)
 }
 
+function initializeMirrorLanguage() {
+  const preferenceKey = 'zexeai:preferred-language'
+  const lockKey = 'zexeai:language-change-from-lock'
+  const page = new URL(window.location.href)
+  const english = document.documentElement.lang === 'en'
+  let preference
+
+  try { preference = localStorage.getItem(preferenceKey) } catch {}
+  try {
+    if (window === window.top && sessionStorage.getItem(lockKey) === '1') {
+      sessionStorage.removeItem(lockKey)
+      window[Symbol.for('zexeai.recentVisit')] = false
+    }
+  } catch {}
+
+  if (page.pathname === '/') {
+    const explicit = page.searchParams.get('lang')
+    const linkedSection = page.searchParams.has('poll') || page.searchParams.has('cameraReturn') ||
+      ['#projects', '#about', '#settings'].includes(page.hash)
+    const browserLanguage = navigator.languages?.[0] || navigator.language || ''
+    const preferred = preference === 'ru' || preference === 'en' ? preference :
+      (/^ru(?:-|_|$)/i.test(browserLanguage) ? 'ru' : 'en')
+    if (explicit === 'en' || (explicit !== 'ru' && !linkedSection && preferred === 'en')) {
+      page.pathname = '/en/'
+      page.searchParams.delete('lang')
+      window.location.replace(page.href)
+      return
+    }
+  }
+
+  document.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const link = event.target.closest?.('a[hreflang]')
+    const language = link?.hreflang
+    if ((language !== 'ru' && language !== 'en') || link.origin !== location.origin) return
+    try { localStorage.setItem(preferenceKey, language) } catch {}
+
+    const picker = link.closest('.zexeai-language-picker')
+    if (!picker) return
+    if (language === (english ? 'en' : 'ru')) {
+      event.preventDefault()
+    } else if (picker.dataset.screen === 'lock') {
+      try { sessionStorage.setItem(lockKey, '1') } catch {}
+    }
+  }, true)
+}
+
+function renderMirrorLanguagePicker(screen) {
+  const selected = document.documentElement.lang === 'en' ? 'en' : 'ru'
+  const picker = document.createElement('nav')
+  picker.className = 'zexeai-language-picker'
+  picker.dataset.screen = screen
+  picker.setAttribute('aria-label', selected === 'en' ? 'Site language' : 'Язык сайта')
+
+  for (const [language, label] of [['ru', 'Русский'], ['en', 'English']]) {
+    const link = document.createElement('a')
+    const target = new URL(location.href)
+    target.pathname = language === 'en' ? '/en/' : '/'
+    if (language === 'ru') target.searchParams.set('lang', 'ru')
+    else target.searchParams.delete('lang')
+    link.href = target.pathname + target.search + target.hash
+    link.hreflang = language
+    link.lang = language
+    link.setAttribute('aria-label', label)
+    if (language === selected) link.setAttribute('aria-current', 'true')
+    link.textContent = language.toUpperCase()
+    picker.append(link)
+  }
+  return picker
+}
+
+const mirrorLanguageStyle = `
+.zexeai-language-picker {
+  display: flex;
+  width: max-content;
+  border: 1px solid #fff5;
+  border-radius: 7px;
+  overflow: hidden;
+  background: linear-gradient(#333c43e8, #141a20ed);
+  box-shadow: 0 1px 3px #0008, inset 0 1px #ffffff23;
+  font: 700 13px 'Helvetica Neue Local', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.zexeai-language-picker[data-screen=lock] { margin: 0 auto 12px; }
+.zexeai-language-picker[data-screen=home] {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.zexeai-language-picker a {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 38px;
+  color: #f1f3f5;
+  text-decoration: none;
+  text-shadow: 0 1px #000;
+}
+.zexeai-language-picker a + a { border-left: 1px solid #fff4; }
+.zexeai-language-picker a[aria-current] {
+  color: #151b23;
+  text-shadow: 0 1px #fff9;
+  background: linear-gradient(#edf1f5, #aebbc8);
+}
+.zexeai-language-picker a:focus-visible { outline: 2px solid #61c7f6; outline-offset: -3px; }
+`
+
+function installMirrorLanguageControls(source) {
+  if (!source.includes('data-zexeai-home-dock') || source.includes('function renderMirrorLanguagePicker(')) return source
+  const lockSlot = 'g(z,c(D,{get when(){return!1},get children(){var S=Yj();return p(()=>F(S,"href","/portfolio/")),S}}),null),'
+  const homeSlot = 'g(Y,c(bj,{get page(){return e.page},count:Rl,get onSelect(){return e.onPageChange}})),'
+  if (source.split(lockSlot).length !== 2 || source.split(homeSlot).length !== 2) {
+    throw new Error('The language controls could not be placed on the lock screen and Home Screen.')
+  }
+  const style = 'const mirrorLanguageStyle=document.createElement("style");mirrorLanguageStyle.textContent=' +
+    JSON.stringify(mirrorLanguageStyle) + ';document.head.append(mirrorLanguageStyle);\n'
+  return renderMirrorLanguagePicker.toString() + '\n' + style + source
+    .replace(lockSlot, 'g(z,renderMirrorLanguagePicker("lock"),null),')
+    .replace(homeSlot, () => homeSlot +
+      'g(Y,c(D,{get when(){return !$()&&!e.editing&&e.page===1},get children(){return renderMirrorLanguagePicker("home")}}),null),')
+}
+
+function installMirrorLanguageBootstrap(client) {
+  const bootstrap = '<script id="zexeai-mirror-language">(' + initializeMirrorLanguage.toString() + ')();</script>'
+  for (const file of readdirSync(client, { recursive: true, withFileTypes: true })) {
+    if (!file.isFile() || !file.name.endsWith('.html')) continue
+    const path = join(file.parentPath, file.name)
+    const html = readFileSync(path, 'utf8')
+    if (html.includes('id="zexeai-mirror-language"') ||
+        !/(?:src="\/assets\/phone-[\w-]+\.js"|<a\b[^>]*\bhreflang=["'](?:ru|en)["'])/.test(html)) continue
+    const charset = /<meta\s+charset=["'][^"']+["'][^>]*>/i
+    if (!charset.test(html)) throw new Error('The language bootstrap could not be placed in ' + path)
+    writeFileSync(path, html.replace(charset, tag => tag + '\n' + bootstrap))
+  }
+}
+
 export function installSantaiMirrorUpdates(client) {
   const gallery = join(client, 'zexeai', 'gallery')
   for (const extension of ['mp4', 'jpg']) {
@@ -1284,8 +1420,9 @@ export function installSantaiMirrorUpdates(client) {
   }
   transformPhoneModules(client, source => {
     const updated = startMusicDirectly(installTelegramWall(updateMirrorCopy(installCalendarAgenda(useSquareSantaiVideo(restoreHomeUnlock(source))))))
-    return stabilizeHomeIcons(installPortfolioNavigation(updated))
+    return installMirrorLanguageControls(stabilizeHomeIcons(installPortfolioNavigation(updated)))
   })
+  installMirrorLanguageBootstrap(client)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
