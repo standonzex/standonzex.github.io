@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [telegram-revote-layout-overlay.tar.gz, visit-memory-overlay.tar.gz, camera-startup-ready.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [telegram-profile-four-photos-overlay.tar.gz, visit-memory-overlay.tar.gz, camera-startup-ready.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -127,17 +127,16 @@ jobs:
           tar -xzf visit-memory-overlay.tar.gz -C visit-build
           node visit-build/install-visit-memory.mjs site
           test -s site/assets/zexeai-visit-memory-v1.js
-      - name: Apply the new Telegram profile layout
+      - name: Install the Telegram profile with four photos
         run: |
-          echo "4beab80642dcb5b3a05c48be228b427c157ba23db2bc24911a460c3dd873180d  telegram-revote-layout-overlay.tar.gz" | sha256sum -c -
+          echo "1b0756f2f40df8f7d315a6d9769bef565c71e8198ae55a5fc13b77c41c5c693c  telegram-profile-four-photos-overlay.tar.gz" | sha256sum -c -
           mkdir telegram-layout-build
-          tar -xzf telegram-revote-layout-overlay.tar.gz -C telegram-layout-build
+          tar -xzf telegram-profile-four-photos-overlay.tar.gz -C telegram-layout-build
           node telegram-layout-build/install-telegram-layout.mjs site
           test -s site/zexeai/telegram-orange-bag.jpg
           test -s site/zexeai/telegram-rainbow-window.jpg
-          for photo in light-hoodie pink-hoodie mirror-flash yellow-glasses wooden-stairs bear-sculpture headphones flight-map boats-at-night beach-with-boats clear-chair; do
-            test -s "site/zexeai/telegram-$photo.jpg"
-          done
+          test -s site/zexeai/zexeai-telegram-beach.jpg
+          test -s site/zexeai/zexeai-story-water-lilies.jpg
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
