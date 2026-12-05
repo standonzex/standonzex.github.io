@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [camera-emblem-overlay.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
+    paths: [visit-memory-overlay.tar.gz, camera-emblem-overlay.tar.gz, install-video-covers.mjs, video-cover-*-v1.jpg, install-note-post-links.mjs, install-santai-mirror-updates.mjs, santai-winter-ipod-square-ru.*, site-bundle.*, guestbook-purple.tar.gz, lock-notifications-large.tar.gz, again-demo-v130.tar.gz, again-mobile-entry.tar.gz, telegram-text-notes.tar.gz, again-steady-backup.tar.gz, mirror-analytics.tar.gz, mirror-attribution-v3.tar.gz, .github/workflows/zexeai-pages.yml]
 permissions:
   contents: read
   pages: write
@@ -120,6 +120,13 @@ jobs:
           test ! -e site/camera/palm-dusk.jpg
           test -s site/camera/photo-gallery.js
           test -s site/camera/photo-emblem.png
+      - name: Remember the last visit for 24 hours
+        run: |
+          echo "caa715db171dc98a2063ccf4e8c6b18c67084660c4a764b197581bd6a40efcb1  visit-memory-overlay.tar.gz" | sha256sum -c -
+          mkdir visit-build
+          tar -xzf visit-memory-overlay.tar.gz -C visit-build
+          node visit-build/install-visit-memory.mjs site
+          test -s site/assets/zexeai-visit-memory-v1.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
