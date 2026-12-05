@@ -565,6 +565,109 @@ function installLockNoticeOrder(source) {
     source.slice(lockEnd, handlerStart) + wired + source.slice(lockView.index)
 }
 
+function migrateHomeGrid(pages, defaultPages, projectIds) {
+  const oldGrid = ['zexeai.videos', 'zexeai.about', 'mobilenotes', 'mobileslideshow', 'mobilecal',
+    'mobilemail', 'mobilesafari', 'voicememos'].map(id => 'com.nos4.' + id)
+  const [first, second] = pages
+  const [projectFolder, ...oldIcons] = first
+  if (!second.length && projectFolder?.kind === 'folder' && projectFolder.bundleIds.length === projectIds.length &&
+    projectIds.every(id => projectFolder.bundleIds.includes(id)) && oldIcons.length === oldGrid.length &&
+    oldIcons.every((icon, index) => icon.kind === 'app' && icon.bundleId === oldGrid[index])) {
+    return defaultPages()
+  }
+
+  const pinned = new Set([...projectIds, 'com.nos4.zexeai.about', 'com.nos4.mobilesafari', 'com.nos4.preferences'])
+  let changed = false
+  const updated = pages.map(page => page.flatMap(icon => {
+    if (icon.kind === 'app') {
+      if (!pinned.has(icon.bundleId)) return [icon]
+      changed = true
+      return []
+    }
+    const bundleIds = icon.bundleIds.filter(id => !pinned.has(id))
+    if (bundleIds.length === icon.bundleIds.length) return [icon]
+    changed = true
+    if (!bundleIds.length) return []
+    if (bundleIds.length === 1) return [{ kind: 'app', bundleId: bundleIds[0] }]
+    return [{ ...icon, bundleIds }]
+  }))
+  return changed ? updated : pages
+}
+
+function installHomeDockLayout(source) {
+  if (!source.includes('folderPreviewPaddingTopFactor') || source.includes('function migrateHomeGrid(')) return source
+  const registry = source.match(/([\w$]+)=\[([\w$]+),([\w$]+),([\w$]+\("mobilenotes",[\w$]+\("Заметки","Notes"\),"Notes","Productivity"\)),([\w$]+\("mobileslideshow",[\w$]+\("Фото","Photos"\),"Photos","Photography"\)),([\w$]+\("mobilecal",[\w$]+\("Календарь","Calendar"\),"Calendar","Productivity"\)),([\w$]+),([\w$]+),([\w$]+)\],([\w$]+)=\[\],([\w$]+)=\[([\w$]+),([\w$]+),([\w$]+),([\w$]+)\],([\w$]+)=\[\.\.\.\1,\.\.\.([\w$]+),\.\.\.\11,\.\.\.\10\]/)
+  const folderTile = source.match(/([\w$]+)=([\w$]+)=>\{const\[[\w$]+,[\w$]+\]=[\w$]+\(!1\);return [\w$]+\(\(\)=>\{const [\w$]+=\[[\w$]+\("FolderSwitcherBG"\)\]/)
+  const defaultGrid = source.match(/([\w$]+)=([\w$]+)\("Проекты",[\w$]+\),([\w$]+)=\(\)=>\[\[\1,\.\.\./)
+  const restore = source.match(/const ([\w$]+)=([\w$]+)\(o\);return\(([\w$]+\|\|[\w$]+)\)&&([\w$]+)\.setObject\(([\w$]+),\1\),\1\}/)
+  if (!registry || !folderTile || !defaultGrid || !restore) throw new Error('The home screen icon registry could not be identified.')
+
+  const [, home, videos, about, notes, photos, calendar, mail, safari, voice, second, dock,
+    telegram, messages, music, settings, search, projects] = registry
+  const [, folderComponent] = folderTile
+  const [, projectFolder, , defaultPages] = defaultGrid
+  const [, restoredPages, addInstalled, previousMigration, defaults, stateKey] = restore
+  const replace = (pattern, update) => {
+    if (typeof pattern === 'string' ? !source.includes(pattern) : !pattern.test(source)) {
+      throw new Error('Missing home screen layout anchor: ' + pattern)
+    }
+    source = source.replace(pattern, update)
+  }
+
+  const folderName = '(/^\\/en(?:\\/|$)/.test(location.pathname)?"Projects":"Проекты")'
+  const folderIcon = '{kind:"project-folder",icon:"Folder"}'
+  replace(registry[0], () =>
+    `${home}=[${[videos, photos, notes, calendar, mail, messages, voice, music, telegram].join(',')}],${second}=[],` +
+    `${dock}=[${folderIcon},${about},${safari},${settings}],${search}=[...${home},...${projects},...${dock}.slice(1),...${second}]`)
+  replace(defaultGrid[0], value => value.replace(`[[${projectFolder},...`, '[[...'))
+  replace(`[...${home},...${projects},...${second}]`, `[...${home},...${second}]`)
+  replace(restore[0], () => `const grid=(${migrateHomeGrid.toString()})(o,${defaultPages},${projectFolder}.bundleIds),` +
+    `${restoredPages}=${addInstalled}(grid);return(${previousMigration}||grid!==o)&&${defaults}.setObject(${stateKey},${restoredPages}),${restoredPages}}`)
+
+  replace(/([\w$]+)\(([\w$]+),"click",e\.onOpen,!0\),(?=\2\.addEventListener\("pointerleave")/,
+    (_, listener, button) => `${listener}(${button},"click",event=>e.onOpen(event.currentTarget.getBoundingClientRect()),!0),`)
+  replace(/g\(u,c\(([\w$]+),\{app:s,showShadow:!1,get onLaunch\(\)\{return e\.onLaunch\}\}\)\)/,
+    value => `s.kind==="project-folder"?g(u,c(${folderComponent},{name:${folderName},bundleIds:${projectFolder}.bundleIds,onOpen:e.onOpenProjects})):${value}`)
+  replace(/get jiggling\(\)\{return e\.editing\},onLaunch:/,
+    () => 'get jiggling(){return e.editing},onOpenProjects:rect=>{if(!e.editing)k(-1,0,rect)},onLaunch:')
+
+  // Use the existing folder panel and launcher. The dock folder opens above the dock.
+  replace(/const ([\w$]+)=o\(\);if\(!\1\)return;const ([\w$]+)=\([\w$]+=([\w$]+)\(\)\[\1\.page\]\)/,
+    (value, open) => value.replace('return;const', 'return;if(' + open + '.page===-1)return ' + projectFolder + ';const'))
+  replace(/k=\(([\w$]+),([\w$]+),([\w$]+)\)=>\{const ([\w$]+)=v\.getBoundingClientRect\(\),([\w$]+)=\4\.width\/[\w$]+,([\w$]+)=\(\3\.bottom-\4\.top\)\/\5\+_\.folderStripGap/,
+    (value, page, index, tile, stage, scale, top) => value.replace(`,${top}=`,
+      `,${top}=${page}===-1?Math.max(lt.statusBarHeight,(${tile}.top-${stage}.top)/${scale}-_.folderStripHeight-_.folderStripGap):`))
+  replace(/get notchCx\(\)\{return ([\w$]+)\(\)\.notchCx\},get editing\(\)\{return e\.editing\},get interactive\(\)\{return m\(\)>0\},get onLaunch\(\)\{return e\.onFolderLaunch\},get onBeginEditing\(\)\{return e\.onBeginEditing\}/,
+    (value, open) => `get fromDock(){return ${open}().page===-1},` + value
+      .replace('return e.editing', 'return !this.fromDock&&e.editing')
+      .replace('return e.onBeginEditing', 'return this.fromDock?()=>{}:e.onBeginEditing'))
+  replace(/p\(([\w$]+)=>r\(([\w$]+),"top",`\$\{([\w$]+)\(\)\.stripTop\}px`\)\),\2\}\)\(\),\(\(\)=>\{var ([\w$]+)=([\w$]+)\(\),/,
+    (value, effectArg, panel, open, wallpaper, template) => value.replace(`r(${panel},"top",`,
+      `(r(${panel},"z-index",${open}().page===-1?"6":"1"),r(${panel},"top",`).replace('px`)),', 'px`))),'))
+  replace(/return ([\w$]+)\.addEventListener\("transitionend",([\w$]+)=>\{\2\.propertyName!=="transform"\|\|d\(\)\|\|a\(void 0\)\}\),r\(\1,"transition",b\)/,
+    (value, wallpaper) => `return r(${wallpaper},"visibility",o()?.page===-1?"hidden":"visible"),` + value.slice(7))
+  replace(/=\x60translateY\(\$\{m\(\)\}px\)\x60,([\w$]+)=\x60\$\{_\.pageIndicatorBottom\}px\x60/,
+    value => value.replace('m()', 'o()?.page===-1?0:m()'))
+  replace(/([\w$]+)=([\w$]+)\(e\.notchCx\),([\w$]+)=\x60M0 \$\{([\w$]+)\+\.5\} L\$\{e\.notchCx-([\w$]+)\} [^\x60]+\$\{([\w$]+)\} \$\{\4\+\.5\}\x60/,
+    (value, clip, defaultClip, stroke, notch, halfBase, width) => {
+      const height = '_.folderStripHeight'
+      const bottom = `${height}-${notch}`
+      return `${clip}=e.fromDock?` +
+        '`polygon(0 0, ${' + width + '}px 0, ${' + width + '}px ${' + bottom + '}px, ${e.notchCx+' + halfBase + '}px ${' + bottom + '}px, ${e.notchCx}px ${' + height + '}px, ${e.notchCx-' + halfBase + '}px ${' + bottom + '}px, 0 ${' + bottom + '}px)`' +
+        `:${defaultClip}(e.notchCx),${stroke}=e.fromDock?` +
+        '`M0 ${' + bottom + '+.5} L${e.notchCx-' + halfBase + '} ${' + bottom + '+.5} L${e.notchCx} ${' + height + '-.5} L${e.notchCx+' + halfBase + '} ${' + bottom + '+.5} L${' + width + '} ${' + bottom + '+.5}`:' + value.slice(value.indexOf('`'))
+    })
+  replace(/([\w$]+)\(([\w$]+),"y1",([\w$]+)-\.5\),\1\(\2,"x2",([\w$]+)\),\1\(\2,"y2",\3-\.5\)/,
+    (_, attr, line, height, width) => `${attr}(${line},"y1",e.fromDock?.5:${height}-.5),` +
+      `${attr}(${line},"x2",${width}),${attr}(${line},"y2",e.fromDock?.5:${height}-.5)`)
+  replace(/g\(([\w$]+),\(\)=>e\.name\)(?=;var [\w$]+=a;return typeof)/,
+    (value, title) => `r(${title}.parentElement,"padding-bottom",e.fromDock?\x60\${_.folderNotchHeight}px\x60:"0px"),${value}`)
+  replace(/=\x60\$\{_\.folderTitleTopSpacer\}px\x60/, () => '=`${e.fromDock?0:_.folderTitleTopSpacer}px`')
+  replace(/g\(([\w$]+),c\([\w$]+,\{get page\(\)\{return e\.page\},count:[\w$]+,get onSelect\(\)\{return e\.onPageChange\}\}\)\)/,
+    (value, dots) => `p(()=>r(${dots},"visibility",o()?.page===-1?"hidden":"visible")),${value}`)
+  return source
+}
+
 function makeSafariAddressReadOnly(source) {
   if (!source.includes('name:"AddressViewReload"') || source.includes('data-safari-address-display')) return source
   const template = source.match(/([\w$]+)=[\w$]+\(\x60[^\x60]+(<input autocapitalize=off autocomplete=off style="flex:1;min-width:0;[^"]+">)\x60\)/)
@@ -652,6 +755,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, linkSettingsAppGuide)
   transformPhoneModules(client, installLockNoticeOrder)
   transformPhoneModules(client, makeSafariAddressReadOnly)
+  transformPhoneModules(client, installHomeDockLayout)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
