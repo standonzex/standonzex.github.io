@@ -135,7 +135,9 @@ jobs:
           node telegram-layout-build/install-telegram-layout.mjs site
           test -s site/zexeai/telegram-orange-bag.jpg
           test -s site/zexeai/telegram-rainbow-window.jpg
-          test -s site/zexeai/telegram-clear-chair.jpg
+          for photo in light-hoodie pink-hoodie mirror-flash yellow-glasses wooden-stairs bear-sculpture headphones flight-map boats-at-night beach-with-boats clear-chair; do
+            test -s "site/zexeai/telegram-$photo.jpg"
+          done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
