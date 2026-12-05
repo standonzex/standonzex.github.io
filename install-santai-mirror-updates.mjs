@@ -1466,7 +1466,7 @@ function installMirrorLanguageControls(source) {
   return renderMirrorLanguagePicker.toString() + '\n' + style + source
     .replace(lockSlot, 'g(z,renderMirrorLanguagePicker("lock"),null),')
     .replace(homeSlot, () => homeSlot +
-      'g(Y,c(D,{get when(){return !$()&&!e.editing&&e.page===1},get children(){return renderMirrorLanguagePicker("home")}}),null),')
+      'g(Y,c(D,{get when(){return !$()&&!e.editing&&e.page>=1},get children(){return renderMirrorLanguagePicker("home")}}),null),')
 }
 
 function installMirrorLanguageBootstrap(client) {

@@ -870,18 +870,28 @@ function containZexeaiAppFocus(layer, dispose) {
   return keepFocusInApp
 }
 
-function mountZexeaiAppBack(layer, onBack, dispose, activeBundleId) {
+function mountZexeaiAppBack(layer, onBack, dispose, activeApp, effect) {
   const fallback = createZexeaiBackButton(onBack)
   fallback.style.display = 'none'
   layer.append(fallback)
   const keepFocusInApp = containZexeaiAppFocus(layer, dispose)
+  const hasProjectBack = app => ['santai', 'again', 'pulp'].includes(app.project?.slug) ||
+    app.bundleId === 'com.nos4.zexeai.pulp'
   let scheduled = 0
   let frameRoot
   const frameChanges = new MutationObserver(schedule)
 
   function update() {
     scheduled = 0
-    const frame = layer.querySelector('iframe[src^="/camera/"], iframe[src^="/zexeai/again/"], iframe[src^="/zexeai/pulp/"]')
+    const app = activeApp()
+    if (hasProjectBack(app)) {
+      fallback.style.display = 'none'
+      frameChanges.disconnect()
+      frameRoot = undefined
+      keepFocusInApp()
+      return
+    }
+    const frame = layer.querySelector('iframe[src^="/camera/"]')
     const root = frame?.contentDocument?.body
     if (frameRoot !== root) {
       frameChanges.disconnect()
@@ -892,7 +902,7 @@ function mountZexeaiAppBack(layer, onBack, dispose, activeBundleId) {
     const hasBack = hasZexeaiBackControl(layer) || Boolean(root && hasZexeaiBackControl(root, { camera }))
     const nextDisplay = hasBack || (frame && !root) ? 'none' : 'inline-flex'
     if (nextDisplay !== 'none') {
-      const theme = zexeaiBackTheme(layer, activeBundleId())
+      const theme = zexeaiBackTheme(layer, app.bundleId)
       if (fallback.dataset.zexeaiBackStyle !== theme) styleZexeaiBackButton(fallback, theme)
     }
     if (fallback.style.display !== nextDisplay) fallback.style.display = nextDisplay
@@ -919,7 +929,11 @@ function mountZexeaiAppBack(layer, onBack, dispose, activeBundleId) {
     layer.removeEventListener('load', schedule, true)
     layer.removeEventListener('transitionend', schedule)
   })
-  schedule()
+  effect(() => {
+    // These demos supply their own Back control, including while the iframe loads.
+    if (hasProjectBack(activeApp())) fallback.style.display = 'none'
+    schedule()
+  })
 }
 
 function installAppBackButtons(source) {
@@ -940,9 +954,9 @@ function installAppBackButtons(source) {
   const mountedButton = layer => `mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);` +
     'if(typeof backToSource==="function"){backToSource();return}' +
     'if(typeof returnToZexeaiGuide==="function"&&returnToZexeaiGuide())return;' +
-    `${home}()},${cleanup},()=>${activeApp}().bundleId)`
+    `${home}()},${cleanup},${activeApp},p)`
   if (start >= 0 && end >= 0) {
-    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[^\n]{1,235}?\}(?:,[\w$]+(?:,(?:\(\)=>)?[\w$]+\(\)\.bundleId)?)?\)/
+    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[^\n]{1,235}?\}(?:,[\w$]+(?:,(?:\(\)=>)?[\w$]+\(\)\.bundleId|,[\w$]+,[\w$]+)?)?\)/
     const folderCall = /createZexeaiBackButton\(([\w$]+),\{folder:true(?:,top:o\(\)\.stripTop\+\(o\(\)\.page===-1\?4:_\.folderNotchHeight\+4\))?\}\)/
     if (!installedCall.test(source) || !folderCall.test(source)) throw new Error('Could not update the installed app back controls.')
     return placeFolderTitle(source.slice(0, start) + helpers + source.slice(end + 3))
