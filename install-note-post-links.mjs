@@ -569,10 +569,18 @@ function migrateHomeGrid(pages, defaultPages, projectIds) {
   const oldGrid = ['zexeai.videos', 'zexeai.about', 'mobilenotes', 'mobileslideshow', 'mobilecal',
     'mobilemail', 'mobilesafari', 'voicememos'].map(id => 'com.nos4.' + id)
   const [first, second] = pages
-  const [projectFolder, ...oldIcons] = first
+  const [projectFolder, ...oldEntries] = first
+  const camera = 'com.nos4.mobilecamera'
+  const oldIcons = oldEntries.filter(icon => icon.kind !== 'app' || icon.bundleId !== camera)
   if (!second.length && projectFolder?.kind === 'folder' && projectFolder.bundleIds.length === projectIds.length &&
     projectIds.every(id => projectFolder.bundleIds.includes(id)) && oldIcons.length === oldGrid.length &&
     oldIcons.every((icon, index) => icon.kind === 'app' && icon.bundleId === oldGrid[index])) {
+    return defaultPages()
+  }
+  const [defaultHome] = defaultPages()
+  if (!second.length && first[2]?.bundleId === camera && defaultHome.at(-1)?.bundleId === camera &&
+    first.length === defaultHome.length && first.filter((icon, index) => index !== 2)
+      .every((icon, index) => icon.kind === 'app' && icon.bundleId === defaultHome[index].bundleId)) {
     return defaultPages()
   }
 
@@ -596,14 +604,14 @@ function migrateHomeGrid(pages, defaultPages, projectIds) {
 
 function installHomeDockLayout(source) {
   if (!source.includes('folderPreviewPaddingTopFactor') || source.includes('function migrateHomeGrid(')) return source
-  const registry = source.match(/([\w$]+)=\[([\w$]+),([\w$]+),([\w$]+\("mobilenotes",[\w$]+\("Заметки","Notes"\),"Notes","Productivity"\)),([\w$]+\("mobileslideshow",[\w$]+\("Фото","Photos"\),"Photos","Photography"\)),([\w$]+\("mobilecal",[\w$]+\("Календарь","Calendar"\),"Calendar","Productivity"\)),([\w$]+),([\w$]+),([\w$]+)\],([\w$]+)=\[\],([\w$]+)=\[([\w$]+),([\w$]+),([\w$]+),([\w$]+)\],([\w$]+)=\[\.\.\.\1,\.\.\.([\w$]+),\.\.\.\11,\.\.\.\10\]/)
+  const registry = source.match(/(?<home>[\w$]+)=\[(?<videos>[\w$]+),(?<about>[\w$]+),(?<notes>[\w$]+\("mobilenotes",[\w$]+\("Заметки","Notes"\),"Notes","Productivity"\)),(?<media>[\w$]+\("mobileslideshow",[\w$]+\("Фото","Photos"\),"Photos","Photography"\)(?:,[\w$]+\("mobilecamera",[\w$]+\("Камера","Camera"\),"Camera","Photography"\))?),(?<calendar>[\w$]+\("mobilecal",[\w$]+\("Календарь","Calendar"\),"Calendar","Productivity"\)),(?<mail>[\w$]+),(?<safari>[\w$]+),(?<voice>[\w$]+)\],(?<second>[\w$]+)=\[\],(?<dock>[\w$]+)=\[(?<telegram>[\w$]+),(?<messages>[\w$]+),(?<music>[\w$]+),(?<settings>[\w$]+)\],(?<search>[\w$]+)=\[\.\.\.\k<home>,\.\.\.(?<projects>[\w$]+),\.\.\.\k<dock>,\.\.\.\k<second>\]/)
   const folderTile = source.match(/([\w$]+)=([\w$]+)=>\{const\[[\w$]+,[\w$]+\]=[\w$]+\(!1\);return [\w$]+\(\(\)=>\{const [\w$]+=\[[\w$]+\("FolderSwitcherBG"\)\]/)
   const defaultGrid = source.match(/([\w$]+)=([\w$]+)\("Проекты",[\w$]+\),([\w$]+)=\(\)=>\[\[\1,\.\.\./)
   const restore = source.match(/const ([\w$]+)=([\w$]+)\(o\);return\(([\w$]+\|\|[\w$]+)\)&&([\w$]+)\.setObject\(([\w$]+),\1\),\1\}/)
   if (!registry || !folderTile || !defaultGrid || !restore) throw new Error('The home screen icon registry could not be identified.')
 
-  const [, home, videos, about, notes, photos, calendar, mail, safari, voice, second, dock,
-    telegram, messages, music, settings, search, projects] = registry
+  const { home, videos, about, notes, media, calendar, mail, safari, voice, second, dock,
+    telegram, messages, music, settings, search, projects } = registry.groups
   const [, folderComponent] = folderTile
   const [, projectFolder, , defaultPages] = defaultGrid
   const [, restoredPages, addInstalled, previousMigration, defaults, stateKey] = restore
@@ -616,8 +624,11 @@ function installHomeDockLayout(source) {
 
   const folderName = '(/^\\/en(?:\\/|$)/.test(location.pathname)?"Projects":"Проекты")'
   const folderIcon = '{kind:"project-folder",icon:"Folder"}'
+  // The Camera installer extends the Photos record when it runs after this one.
+  const mediaEntries = 'zexeaiHomeMedia'
   replace(registry[0], () =>
-    `${home}=[${[videos, photos, notes, calendar, mail, messages, voice, music, telegram].join(',')}],${second}=[],` +
+    `${mediaEntries}=[${media}],` +
+    `${home}=[${[videos, `${mediaEntries}[0]`, notes, calendar, mail, messages, voice, music, telegram, `...${mediaEntries}.slice(1)`].join(',')}],${second}=[],` +
     `${dock}=[${folderIcon},${about},${safari},${settings}],${search}=[...${home},...${projects},...${dock}.slice(1),...${second}]`)
   replace(defaultGrid[0], value => value.replace(`[[${projectFolder},...`, '[[...'))
   replace(`[...${home},...${projects},...${second}]`, `[...${home},...${second}]`)
