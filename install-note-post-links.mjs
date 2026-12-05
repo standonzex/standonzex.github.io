@@ -679,6 +679,73 @@ function installHomeDockLayout(source) {
   return source
 }
 
+function createZexeaiBackButton(onBack, { folder = false, camera = false } = {}) {
+  const english = document.documentElement.lang === 'en'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.dataset.zexeaiBack = folder ? 'folder' : 'app'
+  button.textContent = english ? 'Back' : 'Назад'
+  button.setAttribute('aria-label', folder
+    ? (english ? 'Back to the home screen from Projects' : 'Назад на главный экран из проектов')
+    : (english ? 'Back to the home screen' : 'Назад на главный экран'))
+  button.title = english ? 'Back to the home screen' : 'Назад на главный экран'
+  button.style.cssText = [
+    'display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box',
+    'white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto',
+    'color:#fff;background:linear-gradient(#39597d,#1d334e 54%,#14273f 55%)',
+    'border:1px solid #142336;border-top-color:#7890a7;border-radius:4px',
+    'font:700 14px/1 Helvetica,Arial,sans-serif;text-shadow:0 1px 1px #0a1422',
+    'box-shadow:0 1px 2px #0005,inset 0 1px #ffffff22',
+    camera ? 'height:100%;padding:0 8px;flex:none' :
+      'position:absolute;z-index:12;inset:1px auto auto 2px;height:23px;min-width:84px;padding:0 8px',
+  ].join(';')
+  const chevron = document.createElement('span')
+  chevron.setAttribute('aria-hidden', 'true')
+  chevron.style.cssText = 'width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)'
+  button.prepend(chevron)
+  button.addEventListener('click', onBack)
+  return button
+}
+
+function mountZexeaiAppBack(layer, onBack) {
+  const camera = layer.querySelector('iframe[src^="/camera/"]')
+  if (!camera) {
+    layer.append(createZexeaiBackButton(onBack))
+    return
+  }
+  // On a phone the Camera opens in a dialog above the SpringBoard. Put its
+  // return control in the camera title bar, beside the existing window controls.
+  const addToCamera = () => {
+    const titlebar = camera.contentDocument?.querySelector('.titlebar')
+    if (titlebar && !titlebar.querySelector('[data-zexeai-back]')) {
+      titlebar.prepend(createZexeaiBackButton(onBack, { camera: true }))
+    }
+  }
+  camera.addEventListener('load', addToCamera)
+  addToCamera()
+}
+
+function installAppBackButtons(source) {
+  if (!source.includes('springboard_recents') || source.includes('function mountZexeaiAppBack(')) return source
+  const physicalHome = source.match(/if\([\w$]+\(\)\)\{([\w$]+)\(!1\);return\}if\([\w$]+\(\)\)\{[\w$]+\(\);return\}if\(o\(\)\)\{([\w$]+)\(\);return\}if\(!\(\(/)
+  const appLayer = source.match(/\]\}\}\)\),p\(([\w$]+)=>\{var [\w$]+=\x60scale\(\$\{k\(\)\}\)\x60,[\s\S]{0,170}?r\(([\w$]+),"transform"/)
+  const projectFolder = source.match(/get when\(\)\{return \$\(\)\},get children\(\)\{return\[\(\(\)=>\{var [\w$]+=[\w$]+\(\);return [\w$]+\.\$\$click=\(\)=>\{m\(\)===_\.folderOffsetMax&&([\w$]+)\(\)\}/)
+  const folderLaunch = source.match(/homeAction:([\w$]+),onBeginEditing:[^{}]+,onLaunch:[\w$]+,onFolderLaunch:([\w$]+)=>[\w$]+\(\2,!1\)/)
+  if (!physicalHome || !appLayer || !projectFolder || !folderLaunch) {
+    throw new Error('Could not identify the app and project folder navigation.')
+  }
+  const [, dismissKeyboard, home] = physicalHome
+  const [, , layer] = appLayer
+  const [, closeFolder] = projectFolder
+  const [, homeAction, project] = folderLaunch
+  return createZexeaiBackButton.toString() + '\n' + mountZexeaiAppBack.toString() + '\n' + source
+    .replace(appLayer[0], value => value.replace(')),p(', `)),mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()}),p(`))
+    .replace(projectFolder[0], value => value.replace('return[',
+      `return[createZexeaiBackButton(${closeFolder},{folder:true}),`))
+    .replace(folderLaunch[0], value => value.replace(`onFolderLaunch:${project}=>`,
+      `onFolderLaunch:${project}=>(${homeAction}.current?.(),`) + ')')
+}
+
 function makeSafariAddressReadOnly(source) {
   if (!source.includes('name:"AddressViewReload"') || source.includes('data-safari-address-display')) return source
   const template = source.match(/([\w$]+)=[\w$]+\(\x60[^\x60]+(<input autocapitalize=off autocomplete=off style="flex:1;min-width:0;[^"]+">)\x60\)/)
@@ -767,6 +834,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, installLockNoticeOrder)
   transformPhoneModules(client, makeSafariAddressReadOnly)
   transformPhoneModules(client, installHomeDockLayout)
+  transformPhoneModules(client, installAppBackButtons)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
