@@ -688,8 +688,8 @@ function createZexeaiBackButton(onBack, { folder = false, top } = {}) {
   label.textContent = english ? 'Back' : 'Назад'
   button.setAttribute('aria-label', folder
     ? (english ? 'Back to the home screen from Projects' : 'Назад на главный экран из проектов')
-    : (english ? 'Back to the home screen' : 'Назад на главный экран'))
-  button.title = english ? 'Back to the home screen' : 'Назад на главный экран'
+    : (english ? 'Go back' : 'Вернуться назад'))
+  button.title = english ? 'Back' : 'Назад'
   const chevron = document.createElement('span')
   chevron.setAttribute('aria-hidden', 'true')
   chevron.style.cssText = 'width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)'
@@ -776,10 +776,105 @@ function hasZexeaiBackControl(container, { camera = false } = {}) {
   return false
 }
 
-function mountZexeaiAppBack(layer, onBack, dispose, bundleId) {
+function containZexeaiAppFocus(layer, dispose) {
+  // The compiled template is still detached when this runs and has an inert owner document.
+  const doc = document
+  const view = doc.defaultView
+  const previousFocus = doc.activeElement
+  const selector = 'a[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,[tabindex],[contenteditable="true"]'
+  layer.tabIndex = -1
+
+  function focusStops() {
+    const modal = [...layer.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"]')]
+      .find(element => element.getClientRects().length && !element.closest('[hidden],[inert],[aria-hidden="true"]'))
+    const scope = modal ?? layer
+    const stage = layer.getBoundingClientRect()
+    return [...scope.querySelectorAll(selector)].filter(element => {
+      if (element.tabIndex < 0 || element.matches(':disabled,[data-zexeai-focus-guard]') ||
+        element.closest('[hidden],[inert],[aria-hidden="true"]')) return false
+      const rect = element.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0 || rect.left < stage.left - 1 || rect.right > stage.right + 1) return false
+      for (let part = element; part && part !== layer; part = part.parentElement) {
+        const style = view.getComputedStyle(part)
+        if (style.visibility === 'hidden' || style.opacity === '0') return false
+      }
+      return true
+    })
+  }
+
+  function focusFirst() {
+    const target = focusStops()[0] ?? layer
+    target.focus({ preventScroll: true })
+  }
+
+  // Tab can leave an embedded page without dispatching a key event in this document.
+  const guard = doc.createElement('span')
+  guard.tabIndex = 0
+  guard.dataset.zexeaiFocusGuard = ''
+  guard.style.cssText = 'position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'
+  guard.addEventListener('focus', focusFirst)
+  layer.append(guard)
+
+  function moveFocus(event) {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey || !layer.isConnected) return
+    if (event.defaultPrevented) return
+    const stops = focusStops()
+    const index = stops.indexOf(doc.activeElement)
+    const step = event.shiftKey ? -1 : 1
+    const next = index < 0 ? (event.shiftKey ? stops.length - 1 : 0) : (index + step + stops.length) % stops.length
+    const target = stops[next] ?? layer
+    event.preventDefault()
+    target.focus()
+  }
+
+  function keepFocusInApp() {
+    if (layer.isConnected && (doc.activeElement === doc.body ||
+      (layer.contains(doc.activeElement) && !doc.activeElement.getClientRects().length))) {
+      layer.focus({ preventScroll: true })
+    }
+  }
+
+  function exitFromEmbeddedPage(event) {
+    if (layer.isConnected && !layer.contains(event.target) && event.target !== doc.body &&
+      !event.target.closest?.('[aria-label="Home"],[aria-label="Lock"],[aria-label="Ringer"],[aria-label^="Volume"]')) {
+      focusFirst()
+    }
+  }
+
+  doc.addEventListener('keydown', moveFocus, true)
+  doc.addEventListener('focusin', exitFromEmbeddedPage)
+  let background
+  let previousInert
+  const activate = requestAnimationFrame(() => {
+    if (!layer.isConnected) return
+    background = layer.previousElementSibling
+    if (background) {
+      previousInert = background.inert
+      background.inert = true
+    }
+    if (!layer.contains(doc.activeElement)) layer.focus({ preventScroll: true })
+  })
+
+  dispose(() => {
+    cancelAnimationFrame(activate)
+    doc.removeEventListener('keydown', moveFocus, true)
+    doc.removeEventListener('focusin', exitFromEmbeddedPage)
+    guard.remove()
+    if (background) background.inert = previousInert
+    queueMicrotask(() => {
+      if (previousFocus?.isConnected && (!doc.activeElement || doc.activeElement === doc.body || layer.contains(doc.activeElement))) {
+        previousFocus.focus({ preventScroll: true })
+      }
+    })
+  })
+  return keepFocusInApp
+}
+
+function mountZexeaiAppBack(layer, onBack, dispose, activeBundleId) {
   const fallback = createZexeaiBackButton(onBack)
   fallback.style.display = 'none'
   layer.append(fallback)
+  const keepFocusInApp = containZexeaiAppFocus(layer, dispose)
   let scheduled = 0
   let frameRoot
   const frameChanges = new MutationObserver(schedule)
@@ -797,10 +892,11 @@ function mountZexeaiAppBack(layer, onBack, dispose, bundleId) {
     const hasBack = hasZexeaiBackControl(layer) || Boolean(root && hasZexeaiBackControl(root, { camera }))
     const nextDisplay = hasBack || (frame && !root) ? 'none' : 'inline-flex'
     if (nextDisplay !== 'none') {
-      const theme = zexeaiBackTheme(layer, bundleId)
+      const theme = zexeaiBackTheme(layer, activeBundleId())
       if (fallback.dataset.zexeaiBackStyle !== theme) styleZexeaiBackButton(fallback, theme)
     }
     if (fallback.style.display !== nextDisplay) fallback.style.display = nextDisplay
+    keepFocusInApp()
   }
 
   function schedule() {
@@ -831,7 +927,8 @@ function installAppBackButtons(source) {
   const physicalHome = source.match(/return ([\w$]+)\([\w$]+\.addObserver\([\w$]+,\(\)=>\{var [\w$]+;if\([\w$]+\(\)\)\{([\w$]+)\(!1\);return\}if\([\w$]+\(\)\)\{[\w$]+\(\);return\}if\(o\(\)\)\{([\w$]+)\(\);return\}/)
   if (!physicalHome) throw new Error('Could not identify SpringBoard home navigation.')
   const [, cleanup, dismissKeyboard, home] = physicalHome
-  const helpers = [createZexeaiBackButton, styleZexeaiBackButton, zexeaiBackTheme, hasZexeaiBackControl, mountZexeaiAppBack]
+  const helpers = [createZexeaiBackButton, styleZexeaiBackButton, zexeaiBackTheme, hasZexeaiBackControl,
+    containZexeaiAppFocus, mountZexeaiAppBack]
     .map(fn => fn.toString()).join('\n') + '\n'
   const activeApp = source.match(/onFolderLaunch:[^;\n]{0,240}?get when\(\)\{return o\(\)\},children:([\w$]+)=>\(\(\)=>\{var ([\w$]+)=[\w$]+\(\);return g\(\2,c\(/)?.[1]
   if (!activeApp) throw new Error('Could not identify the active app for the navigation header.')
@@ -840,9 +937,12 @@ function installAppBackButtons(source) {
   const end = mounted < 0 ? -1 : source.indexOf('\n}\n', mounted)
   const folderButton = close => `createZexeaiBackButton(${close},{folder:true,top:o().stripTop+(o().page===-1?4:_.folderNotchHeight+4)})`
   const placeFolderTitle = value => value.replace('`${_.folderTitleLeading}px`', '"91px"')
-  const mountedButton = layer => `mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);${home}()},${cleanup},${activeApp}().bundleId)`
+  const mountedButton = layer => `mountZexeaiAppBack(${layer},()=>{${dismissKeyboard}(!1);` +
+    'if(typeof backToSource==="function"){backToSource();return}' +
+    'if(typeof returnToZexeaiGuide==="function"&&returnToZexeaiGuide())return;' +
+    `${home}()},${cleanup},()=>${activeApp}().bundleId)`
   if (start >= 0 && end >= 0) {
-    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[\w$]+\(\)\}(?:,[\w$]+(?:,[\w$]+\(\)\.bundleId)?)?\)/
+    const installedCall = /mountZexeaiAppBack\(([\w$]+),\(\)=>\{[\w$]+\(!1\);[^\n]{1,235}?\}(?:,[\w$]+(?:,(?:\(\)=>)?[\w$]+\(\)\.bundleId)?)?\)/
     const folderCall = /createZexeaiBackButton\(([\w$]+),\{folder:true(?:,top:o\(\)\.stripTop\+\(o\(\)\.page===-1\?4:_\.folderNotchHeight\+4\))?\}\)/
     if (!installedCall.test(source) || !folderCall.test(source)) throw new Error('Could not update the installed app back controls.')
     return placeFolderTitle(source.slice(0, start) + helpers + source.slice(end + 3))
@@ -864,6 +964,17 @@ function installAppBackButtons(source) {
       `return[${folderButton(closeFolder)},`))
     .replace(folderLaunch[0], value => value.replace(`onFolderLaunch:${project}=>`,
       `onFolderLaunch:${project}=>(${homeAction}.current?.(),`) + ')')
+}
+
+function renameGuestbookHomeLink(client) {
+  for (const route of ['guestbook', 'guestbook/mirror', 'en/guestbook', 'en/guestbook/mirror']) {
+    const path = join(client, route, 'index.html')
+    if (!existsSync(path)) continue
+    const original = readFileSync(path, 'utf8')
+    const updated = original.replace(/(<a href="\/(?:en\/)?" target="_top">)(эксперименты|experiments)(<\/a>)/g,
+      (_, opening, label, closing) => opening + (label === 'эксперименты' ? 'На главную' : 'Home') + closing)
+    if (updated !== original) writeFileSync(path, updated)
+  }
 }
 
 function makeSafariAddressReadOnly(source) {
@@ -963,6 +1074,7 @@ export function installNotePostLinks(client) {
   transformPhoneModules(client, makeSafariAddressReadOnly)
   transformPhoneModules(client, installHomeDockLayout)
   transformPhoneModules(client, installAppBackButtons)
+  renameGuestbookHomeLink(client)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
